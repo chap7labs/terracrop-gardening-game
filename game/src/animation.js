@@ -72,25 +72,31 @@ export function renderWaterRipples(ctx, state) {
   for (const r of ripples) {
     const progress = r.duration >= 500 ? 0.42 : Math.min(1, r.elapsed / r.duration);
     const radius = 8 + r.maxRadius * easeOutBack(progress);
-    const alpha = Math.max(0.18, 0.9 - progress * 0.75);
+    const alpha = Math.max(0.28, 0.96 - progress * 0.72);
 
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.fillStyle = 'rgba(122, 212, 220, 0.28)';
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.34)';
     ctx.beginPath();
-    ctx.ellipse(r.x, r.y, radius * 0.9, radius * 0.45, 0, 0, Math.PI * 2);
+    ctx.ellipse(r.x, r.y, radius * 0.92, radius * 0.46, 0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.strokeStyle = '#FFFFFF';
-    ctx.lineWidth = 2.2;
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
     ctx.ellipse(r.x, r.y, radius, radius * 0.48, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.strokeStyle = HUD_PARCHMENT_THEME.tealLight;
-    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = '#38BDF8';
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.ellipse(r.x, r.y, radius * 0.62, radius * 0.3, 0, 0, Math.PI * 2);
+    ctx.ellipse(r.x, r.y, radius * 0.68, radius * 0.33, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#E6FBFF';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(r.x, r.y, radius * 0.38, radius * 0.19, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
   }

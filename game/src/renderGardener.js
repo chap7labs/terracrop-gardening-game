@@ -180,16 +180,37 @@ function drawHeldWateringCan(ctx, isPouring, time) {
 
   if (isPouring) {
     const phase = (time * 5) % 1;
-    for (let i = 0; i < 12; i++) {
-      const t = (i / 12 + phase * 0.35) % 1;
-      const dx = 42 + t * 28;
-      const dy = -8 + t * t * 30 + (i % 3 - 1) * 4;
-      disc(ctx, dx, dy, 3.4 - t * 0.7, i % 2 === 0 ? HUD_PARCHMENT_THEME.tealLight : '#FFFFFF', ink, 1.2);
-    }
-    ctx.strokeStyle = HUD_PARCHMENT_THEME.tealLight;
-    ctx.lineWidth = 2;
+    ctx.save();
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.ellipse(68, 22, 13, 5, -0.15, 0, Math.PI * 2);
+    ctx.moveTo(43, -9);
+    ctx.quadraticCurveTo(60, -2, 72, 23);
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.58)';
+    ctx.lineWidth = 6.5;
+    ctx.stroke();
+    ctx.strokeStyle = '#E6FBFF';
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+    ctx.restore();
+
+    for (let i = 0; i < 8; i++) {
+      const t = (i / 8 + phase * 0.35) % 1;
+      const dx = 43 + t * 29;
+      const dy = -8 + t * t * 31 + (i % 3 - 1) * 3.5;
+      disc(ctx, dx, dy, 3.8 - t * 0.9, i % 2 === 0 ? '#38BDF8' : '#FFFFFF', '#1B3B48', 1.2);
+    }
+    for (const [sx, sy] of [[64, 15], [70, 12], [77, 16]]) {
+      disc(ctx, sx, sy, 2.1, '#FFFFFF', '#1B3B48', 1.0);
+    }
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.ellipse(70, 23, 15, 6, -0.15, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#38BDF8';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.ellipse(70, 23, 10, 4, -0.15, 0, Math.PI * 2);
     ctx.stroke();
   }
   ctx.restore();
@@ -263,26 +284,26 @@ function drawGardenerSpeech(ctx, state) {
   if (!text) return;
   const g = state.gardener;
   ctx.save();
-  ctx.font = 'bold 11px "Trebuchet MS", sans-serif';
-  const w = ctx.measureText(text).width + 16;
-  const h = 19;
-  const bx = Math.max(16, Math.min(1264 - w, g.x - w * 0.6));
-  const by = Math.max(66, g.y - 54);
+  ctx.font = 'bold 9.5px "Trebuchet MS", sans-serif';
+  const w = ctx.measureText(text).width + 12;
+  const h = 16;
+  const bx = Math.max(16, Math.min(1264 - w, g.x - w * 0.72));
+  const by = Math.max(66, g.y - 62);
 
-  roundBox(ctx, bx, by, w, h, 7, HUD_PARCHMENT_THEME.bg, HUD_PARCHMENT_THEME.woodInk, 1.7);
+  roundBox(ctx, bx, by, w, h, 6, HUD_PARCHMENT_THEME.bg, HUD_PARCHMENT_THEME.woodInk, 1.5);
 
-  const tx = Math.max(bx + 10, Math.min(bx + w - 10, g.x));
+  const tx = Math.max(bx + 8, Math.min(bx + w - 8, g.x - 4));
   ctx.beginPath();
-  ctx.moveTo(tx - 4, by + h - 1);
-  ctx.lineTo(tx, by + h + 5);
-  ctx.lineTo(tx + 4, by + h - 1);
+  ctx.moveTo(tx - 3.5, by + h - 1);
+  ctx.lineTo(tx, by + h + 4.5);
+  ctx.lineTo(tx + 3.5, by + h - 1);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
   ctx.fillStyle = HUD_PARCHMENT_THEME.woodInk;
   ctx.textAlign = 'center';
-  ctx.fillText(text, bx + w * 0.5, by + 13);
+  ctx.fillText(text, bx + w * 0.5, by + 11);
   ctx.restore();
 }
 

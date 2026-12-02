@@ -11,7 +11,7 @@ const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
 export const ENTRY_TITLE =
   'TERRACROP — Sunlit Terraced Botanical Estate: 8 Crops, Pollinator Bees, Soil Rotation, Glasshouse Conservatory & 4-Season Almanac';
-export const ENTRY_VERSION = '4.3.0';
+export const ENTRY_VERSION = '4.4.0';
 
 export const DOSSIER_CAPS: DossierCaps = {
   text_max_bytes: 163840,
