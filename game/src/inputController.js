@@ -23,6 +23,7 @@ import {
   RAIN_BARREL_RECT,
   TITLE_CTA_RECT,
   TOTAL_PLOT_COUNT,
+  UPGRADES_STRIP_RECT,
   UPGRADES_TAB_RECT,
   WELL_RECT,
 } from './gardenLayout.js';
@@ -92,7 +93,7 @@ function handlePointerClick(x, y, state, audio) {
     return;
   }
 
-  if (pointInRect(x, y, UPGRADES_TAB_RECT)) {
+  if (pointInRect(x, y, UPGRADES_TAB_RECT) || pointInRect(x, y, UPGRADES_STRIP_RECT)) {
     state.openDrawer = state.openDrawer === 'upgrades' ? null : 'upgrades';
     return;
   }

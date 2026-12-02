@@ -7,7 +7,7 @@ export function renderPlotCrop(ctx, plot, rect, time) {
   const cx = rect.x + rect.w * 0.5;
   const cy = rect.y + rect.h * 0.53;
   const sway = plot.wilted ? 0 : Math.sin(time * 2.2 + plot.index * 0.9) * (plot.stage >= 2 ? 2.1 : 0.7);
-  const scale = plot.inGlasshouse ? 0.95 : 1.15;
+  const scale = plot.inGlasshouse ? 1.04 : 1.28;
 
   ctx.save();
   ctx.translate(cx + sway * 0.35, cy);
@@ -37,37 +37,37 @@ export function renderCropIcon(ctx, cropId, cx, cy, scale = 1) {
 }
 
 function drawWiltedCrop(ctx, spec) {
-  ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
-  ctx.lineWidth = 1.8;
-  ctx.fillStyle = '#9D8E4E';
+  ctx.strokeStyle = HUD_PARCHMENT_THEME.woodInk;
+  ctx.lineWidth = 2;
+  ctx.fillStyle = '#8E7936';
   ctx.beginPath();
-  ctx.moveTo(0, 11);
-  ctx.quadraticCurveTo(6, -4, 14, 4);
+  ctx.moveTo(0, 12);
+  ctx.quadraticCurveTo(7, -5, 16, 6);
   ctx.stroke();
 
   ctx.beginPath();
-  ctx.ellipse(-10, 3, 9, 4.5, 0.55, 0, Math.PI * 2);
+  ctx.ellipse(-11, 4, 10, 5, 0.58, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
   ctx.beginPath();
-  ctx.ellipse(11, 5, 9, 4.5, -0.5, 0, Math.PI * 2);
+  ctx.ellipse(12, 6, 10, 5, -0.52, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
   ctx.fillStyle = spec.accent;
-  ctx.globalAlpha = 0.65;
+  ctx.globalAlpha = 0.55;
   ctx.beginPath();
-  ctx.arc(13, 6, 4.2, 0, Math.PI * 2);
+  ctx.arc(14, 7, 4.4, 0, Math.PI * 2);
   ctx.fill();
   ctx.globalAlpha = 1;
   ctx.stroke();
 
-  // Blue droplet urgency icon
-  ctx.fillStyle = HUD_PARCHMENT_THEME.tealLight;
+  // Prominent bright cyan droplet urgency icon
+  ctx.fillStyle = '#5CE1E6';
   ctx.beginPath();
-  ctx.moveTo(-13, -15);
-  ctx.quadraticCurveTo(-8, -7, -13, -4);
-  ctx.quadraticCurveTo(-18, -7, -13, -15);
+  ctx.moveTo(-13, -18);
+  ctx.quadraticCurveTo(-6.5, -8, -13, -3);
+  ctx.quadraticCurveTo(-19.5, -8, -13, -18);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();

@@ -12,14 +12,15 @@ import { renderCropIcon } from './renderCropStages.js';
 
 export function renderBottomDock(ctx, state) {
   ctx.save();
+  const ink = HUD_PARCHMENT_THEME.woodInk;
 
   ctx.fillStyle = 'rgba(30, 36, 30, 0.16)';
   ctx.beginPath();
   ctx.roundRect(BOTTOM_DOCK_RECT.x + 2, BOTTOM_DOCK_RECT.y + 3, BOTTOM_DOCK_RECT.w, BOTTOM_DOCK_RECT.h, 12);
   ctx.fill();
 
-  ctx.fillStyle = 'rgba(253, 248, 236, 0.95)';
-  ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
+  ctx.fillStyle = 'rgba(253, 248, 236, 0.96)';
+  ctx.strokeStyle = ink;
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.roundRect(BOTTOM_DOCK_RECT.x, BOTTOM_DOCK_RECT.y, BOTTOM_DOCK_RECT.w, BOTTOM_DOCK_RECT.h, 12);
@@ -29,9 +30,9 @@ export function renderBottomDock(ctx, state) {
   ctx.strokeStyle = '#C9B996';
   ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.moveTo(273, 648);
+  ctx.moveTo(273, 646);
   ctx.lineTo(273, 706);
-  ctx.moveTo(1001, 648);
+  ctx.moveTo(1001, 646);
   ctx.lineTo(1001, 706);
   ctx.stroke();
 
@@ -56,27 +57,27 @@ function drawToolsSection(ctx, state) {
     const info = meta[slot.id];
 
     ctx.fillStyle = HUD_PARCHMENT_THEME.muted;
-    ctx.font = 'bold 9px "Trebuchet MS", sans-serif';
+    ctx.font = 'bold 9.5px "Trebuchet MS", sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText(info.key, slot.x + 4, slot.y + 11);
+    ctx.fillText(info.key, slot.x + 5, slot.y + 12);
 
-    drawToolMiniIcon(ctx, slot.id, slot.x + slot.w * 0.5, slot.y + (slot.id === 'water' ? 20 : 25));
+    drawToolMiniIcon(ctx, slot.id, slot.x + slot.w * 0.5, slot.y + (slot.id === 'water' ? 21 : 26));
 
     if (slot.id === 'water') {
       const pct = state.inventory.water / state.inventory.maxWater;
       ctx.fillStyle = '#D7D2C3';
-      ctx.fillRect(slot.x + 7, slot.y + 34, slot.w - 14, 5);
+      ctx.fillRect(slot.x + 7, slot.y + 35, slot.w - 14, 5);
       ctx.fillStyle = HUD_PARCHMENT_THEME.teal;
-      ctx.fillRect(slot.x + 7, slot.y + 34, (slot.w - 14) * pct, 5);
-      ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
+      ctx.fillRect(slot.x + 7, slot.y + 35, (slot.w - 14) * pct, 5);
+      ctx.strokeStyle = HUD_PARCHMENT_THEME.woodInk;
       ctx.lineWidth = 1;
-      ctx.strokeRect(slot.x + 7, slot.y + 34, slot.w - 14, 5);
+      ctx.strokeRect(slot.x + 7, slot.y + 35, slot.w - 14, 5);
     }
 
-    ctx.fillStyle = HUD_PARCHMENT_THEME.ink;
-    ctx.font = 'bold 9px "Trebuchet MS", sans-serif';
+    ctx.fillStyle = HUD_PARCHMENT_THEME.woodInk;
+    ctx.font = 'bold 10px "Trebuchet MS", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(info.label, slot.x + slot.w * 0.5, slot.y + 53);
+    ctx.fillText(info.label, slot.x + slot.w * 0.5, slot.y + 54);
   }
 }
 
@@ -92,22 +93,22 @@ function drawSeedsSection(ctx, state) {
     ctx.roundRect(slot.x + 4, slot.y + 4, 28, 13, 4);
     ctx.fill();
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = 'bold 8.5px "Trebuchet MS", sans-serif';
+    ctx.font = 'bold 9px "Trebuchet MS", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(spec.tag, slot.x + 18, slot.y + 13.5);
 
     const count = state.inventory.seeds[slot.cropId] ?? 0;
-    ctx.fillStyle = HUD_PARCHMENT_THEME.ink;
-    ctx.font = 'bold 10.5px "Trebuchet MS", sans-serif';
+    ctx.fillStyle = HUD_PARCHMENT_THEME.woodInk;
+    ctx.font = 'bold 11px "Trebuchet MS", sans-serif';
     ctx.textAlign = 'right';
-    ctx.fillText(`x${count}`, slot.x + slot.w - 4, slot.y + 14);
+    ctx.fillText(`x${count}`, slot.x + slot.w - 5, slot.y + 14.5);
 
-    renderCropIcon(ctx, slot.cropId, slot.x + slot.w * 0.5, slot.y + 28, 0.44);
+    renderCropIcon(ctx, slot.cropId, slot.x + slot.w * 0.5, slot.y + 28, 0.58);
 
-    ctx.fillStyle = HUD_PARCHMENT_THEME.ink;
-    ctx.font = 'bold 9px "Trebuchet MS", sans-serif';
+    ctx.fillStyle = HUD_PARCHMENT_THEME.woodInk;
+    ctx.font = 'bold 11px "Trebuchet MS", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`${spec.shortName} ${spec.seedCost}g`, slot.x + slot.w * 0.5, slot.y + 53);
+    ctx.fillText(spec.dockName ?? spec.shortName, slot.x + slot.w * 0.5, slot.y + 55);
   }
 }
 
@@ -118,7 +119,7 @@ function drawHarvestBasketSummary(ctx, state) {
   drawSlotCard(ctx, b, totalCount > 0);
 
   ctx.fillStyle = HUD_PARCHMENT_THEME.muted;
-  ctx.font = 'bold 9.5px "Trebuchet MS", sans-serif';
+  ctx.font = 'bold 10px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'left';
   ctx.fillText(`BASKET (${totalCount})`, b.x + 8, b.y + 14);
   ctx.fillStyle = '#9E6100';
@@ -128,80 +129,80 @@ function drawHarvestBasketSummary(ctx, state) {
   const held = CROP_ORDER.filter((id) => (state.inventory.harvest[id] ?? 0) > 0).slice(0, 4);
   if (held.length === 0) {
     ctx.fillStyle = HUD_PARCHMENT_THEME.muted;
-    ctx.font = 'bold 10px "Trebuchet MS", sans-serif';
+    ctx.font = 'bold 10.5px "Trebuchet MS", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('HARVEST CROPS', b.x + b.w * 0.5, b.y + 39);
+    ctx.fillText('HARVEST CROPS', b.x + b.w * 0.5, b.y + 40);
   } else {
     for (let i = 0; i < held.length; i++) {
       const cid = held[i];
       const ix = b.x + 22 + i * 34;
-      renderCropIcon(ctx, cid, ix, b.y + 33, 0.42);
-      ctx.fillStyle = HUD_PARCHMENT_THEME.ink;
-      ctx.font = 'bold 9px "Trebuchet MS", sans-serif';
+      renderCropIcon(ctx, cid, ix, b.y + 34, 0.46);
+      ctx.fillStyle = HUD_PARCHMENT_THEME.woodInk;
+      ctx.font = 'bold 9.5px "Trebuchet MS", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`×${state.inventory.harvest[cid]}`, ix, b.y + 53);
+      ctx.fillText(`×${state.inventory.harvest[cid]}`, ix, b.y + 55);
     }
   }
 
   const sellBtn = getSellAllBtnRect();
   ctx.fillStyle = totalCount > 0 ? HUD_PARCHMENT_THEME.leaf : '#C8BEA6';
-  ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
+  ctx.strokeStyle = HUD_PARCHMENT_THEME.woodInk;
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.roundRect(sellBtn.x, sellBtn.y, sellBtn.w, sellBtn.h, 8);
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = totalCount > 0 ? '#FFFFFF' : HUD_PARCHMENT_THEME.ink;
-  ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
+  ctx.fillStyle = totalCount > 0 ? '#FFFFFF' : HUD_PARCHMENT_THEME.woodInk;
+  ctx.font = 'bold 12.5px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('[S] SELL', sellBtn.x + sellBtn.w * 0.5, sellBtn.y + 26);
-  ctx.font = 'bold 10.5px "Trebuchet MS", sans-serif';
-  ctx.fillText(totalValue > 0 ? `+${totalValue}g` : 'EMPTY', sellBtn.x + sellBtn.w * 0.5, sellBtn.y + 44);
+  ctx.fillText('[S] SELL', sellBtn.x + sellBtn.w * 0.5, sellBtn.y + 27);
+  ctx.font = 'bold 11px "Trebuchet MS", sans-serif';
+  ctx.fillText(totalValue > 0 ? `+${totalValue}g` : 'EMPTY', sellBtn.x + sellBtn.w * 0.5, sellBtn.y + 46);
 }
 
 function drawToolMiniIcon(ctx, toolId, cx, cy) {
   ctx.save();
-  ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
-  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = HUD_PARCHMENT_THEME.woodInk;
+  ctx.lineWidth = 1.6;
   if (toolId === 'water') {
     ctx.fillStyle = '#D47333';
     ctx.beginPath();
-    ctx.roundRect(cx - 8, cy - 5, 14, 11, 3);
+    ctx.roundRect(cx - 9, cy - 5, 16, 12, 3);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = HUD_PARCHMENT_THEME.teal;
-    ctx.fillRect(cx - 7, cy - 1, 12, 3.5);
+    ctx.fillRect(cx - 8, cy - 1, 14, 3.5);
     ctx.beginPath();
-    ctx.moveTo(cx + 6, cy);
-    ctx.lineTo(cx + 14, cy - 7);
+    ctx.moveTo(cx + 7, cy);
+    ctx.lineTo(cx + 15, cy - 8);
     ctx.stroke();
   } else if (toolId === 'harvest') {
     ctx.fillStyle = '#9E6135';
-    ctx.fillRect(cx - 11, cy - 2, 9, 4.5);
-    ctx.strokeRect(cx - 11, cy - 2, 9, 4.5);
+    ctx.fillRect(cx - 12, cy - 2, 10, 5);
+    ctx.strokeRect(cx - 12, cy - 2, 10, 5);
     ctx.fillStyle = '#CBD5E1';
     ctx.beginPath();
-    ctx.moveTo(cx - 2, cy - 5);
-    ctx.lineTo(cx + 11, cy + 0.5);
-    ctx.lineTo(cx - 2, cy + 5.5);
+    ctx.moveTo(cx - 2, cy - 6);
+    ctx.lineTo(cx + 12, cy + 0.5);
+    ctx.lineTo(cx - 2, cy + 6);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
   } else if (toolId === 'compost') {
     ctx.fillStyle = '#6E4528';
     ctx.beginPath();
-    ctx.roundRect(cx - 9, cy - 6, 18, 13, 4);
+    ctx.roundRect(cx - 10, cy - 6, 20, 14, 4);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = HUD_PARCHMENT_THEME.goldBright;
-    ctx.font = 'bold 9.5px "Trebuchet MS", sans-serif';
+    ctx.font = 'bold 10.5px "Trebuchet MS", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('★', cx, cy + 3.5);
+    ctx.fillText('★', cx, cy + 4);
   } else {
-    ctx.fillStyle = 'rgba(214, 238, 255, 0.72)';
+    ctx.fillStyle = 'rgba(214, 238, 255, 0.78)';
     ctx.beginPath();
-    ctx.ellipse(cx, cy + 6, 11, 13, 0, Math.PI, 0);
+    ctx.ellipse(cx, cy + 7, 12, 14, 0, Math.PI, 0);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
@@ -211,7 +212,7 @@ function drawToolMiniIcon(ctx, toolId, cx, cy) {
 
 function drawSlotCard(ctx, rect, active) {
   ctx.fillStyle = active ? HUD_PARCHMENT_THEME.activeCard : HUD_PARCHMENT_THEME.card;
-  ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
+  ctx.strokeStyle = HUD_PARCHMENT_THEME.woodInk;
   ctx.lineWidth = active ? 2.4 : 1.4;
   ctx.beginPath();
   ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 8);

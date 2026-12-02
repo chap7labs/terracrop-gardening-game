@@ -40,23 +40,23 @@ export function renderRaisedBeds(ctx, state, palette, time) {
 
 function drawRaisedBedFrame25D(ctx, bed, palette, synergies) {
   const outer = getBedOuterRect(bed);
+  const ink = HUD_PARCHMENT_THEME.woodInk;
 
-  // Soft 2.5D directional drop shadow
+  // Warm directional 2.5D drop shadow
   ctx.fillStyle = palette.bedShadow;
   ctx.beginPath();
-  ctx.roundRect(outer.x + 6, outer.y + 12, outer.w, outer.h + 14, 12);
+  ctx.roundRect(outer.x + 7, outer.y + 13, outer.w, outer.h + 15, 12);
   ctx.fill();
 
   // Visible 14px shaded 3D front timber wall
   ctx.fillStyle = palette.bedFrontDark;
-  ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
-  ctx.lineWidth = 2.4;
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 2.2;
   ctx.beginPath();
   ctx.roundRect(outer.x, outer.y + 12, outer.w, outer.h + 2, 11);
   ctx.fill();
   ctx.stroke();
 
-  // Horizontal front plank seam
   ctx.strokeStyle = palette.bedFrontLight;
   ctx.lineWidth = 1.6;
   ctx.beginPath();
@@ -64,16 +64,14 @@ function drawRaisedBedFrame25D(ctx, bed, palette, synergies) {
   ctx.lineTo(outer.x + outer.w - 10, outer.y + outer.h + 5);
   ctx.stroke();
 
-  // Main upper cedar bed box
   ctx.fillStyle = palette.cedarTop;
-  ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
-  ctx.lineWidth = 2.4;
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 2.2;
   ctx.beginPath();
   ctx.roundRect(outer.x, outer.y, outer.w, outer.h - 2, 11);
   ctx.fill();
   ctx.stroke();
 
-  // Beveled sunlit top rim highlight
   ctx.strokeStyle = 'rgba(255, 245, 220, 0.36)';
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -89,9 +87,8 @@ function drawRaisedBedFrame25D(ctx, bed, palette, synergies) {
     ctx.stroke();
   }
 
-  // Brass / terracotta corner brackets
-  ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
-  ctx.lineWidth = 1.8;
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 1.7;
   const corners = [
     [outer.x - 2, outer.y - 2],
     [outer.x + outer.w - 14, outer.y - 2],
@@ -106,14 +103,13 @@ function drawRaisedBedFrame25D(ctx, bed, palette, synergies) {
     ctx.stroke();
   }
 
-  // Crisp Bed label + Companion Synergy Badge
   ctx.fillStyle = HUD_PARCHMENT_THEME.bg;
   ctx.beginPath();
   ctx.roundRect(outer.x + 16, outer.y - 10, 56, 17, 5);
   ctx.fill();
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 1.4;
   ctx.stroke();
-  ctx.fillStyle = HUD_PARCHMENT_THEME.ink;
+  ctx.fillStyle = ink;
   ctx.font = 'bold 10.5px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText(bed.label, outer.x + 44, outer.y + 2);
@@ -129,24 +125,24 @@ function drawRaisedBedFrame25D(ctx, bed, palette, synergies) {
     ctx.roundRect(outer.x + 78, outer.y - 10, sw, 17, 5);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = HUD_PARCHMENT_THEME.ink;
+    ctx.fillStyle = ink;
     ctx.fillText(syn.label, outer.x + 78 + sw * 0.5, outer.y + 2);
   }
 }
 
 function drawGlasshouseGlassOverlay(ctx) {
   const g = GLASSHOUSE_RECT;
+  const cx = g.x + g.w * 0.5;
   ctx.save();
-  ctx.strokeStyle = 'rgba(235, 248, 255, 0.72)';
+  ctx.strokeStyle = 'rgba(235, 248, 255, 0.78)';
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(g.x + 8, g.y + g.h - 24);
   ctx.lineTo(g.x + 8, g.y + 42);
-  ctx.quadraticCurveTo(g.x + g.w * 0.5, g.y - 12, g.x + g.w - 8, g.y + 42);
+  ctx.quadraticCurveTo(cx, g.y - 12, g.x + g.w - 8, g.y + 42);
   ctx.lineTo(g.x + g.w - 8, g.y + g.h - 24);
   ctx.stroke();
 
-  // Diagonal glass reflection glint
   ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
   ctx.beginPath();
   ctx.moveTo(g.x + 34, g.y + 34);
@@ -155,6 +151,19 @@ function drawGlasshouseGlassOverlay(ctx) {
   ctx.lineTo(g.x + 16, g.y + g.h - 24);
   ctx.closePath();
   ctx.fill();
+
+  // Centered brass plaque positioned cleanly inside roof arch (never clipped)
+  ctx.fillStyle = HUD_PARCHMENT_THEME.activeCard;
+  ctx.strokeStyle = HUD_PARCHMENT_THEME.woodInk;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(cx - 89, g.y + 28, 178, 19, 5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = HUD_PARCHMENT_THEME.woodInk;
+  ctx.font = 'bold 10px "Trebuchet MS", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('GLASSHOUSE · FROST SAFE', cx, g.y + 41);
   ctx.restore();
 }
 
@@ -171,7 +180,6 @@ function drawFrostCloche(ctx, rect) {
   ctx.fill();
   ctx.stroke();
 
-  // Specular highlight + top glass finial knob
   ctx.beginPath();
   ctx.arc(cx, cy - 28, 3.5, 0, Math.PI * 2);
   ctx.fill();
@@ -186,6 +194,7 @@ function drawFrostCloche(ctx, rect) {
 function drawClayOllaPot(ctx, bed) {
   const cx = bed.x + bed.pad + bed.plotW + bed.gap * 0.5;
   const cy = bed.y + bed.pad + bed.plotH + bed.gap * 0.5;
+  const ink = HUD_PARCHMENT_THEME.woodInk;
 
   ctx.fillStyle = 'rgba(43, 140, 150, 0.25)';
   ctx.beginPath();
@@ -193,8 +202,8 @@ function drawClayOllaPot(ctx, bed) {
   ctx.fill();
 
   ctx.fillStyle = '#C9633F';
-  ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
-  ctx.lineWidth = 1.8;
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 1.7;
   ctx.beginPath();
   ctx.arc(cx, cy, 8.5, 0, Math.PI * 2);
   ctx.fill();
@@ -208,6 +217,7 @@ function drawClayOllaPot(ctx, bed) {
 }
 
 function drawSoilTile(ctx, plot, rect, palette, state, index) {
+  const ink = HUD_PARCHMENT_THEME.woodInk;
   const soilColor =
     plot.moisture === MOISTURE.SOAKED
       ? palette.soakedSoil
@@ -219,20 +229,18 @@ function drawSoilTile(ctx, plot, rect, palette, state, index) {
   ctx.strokeStyle =
     plot.wilted || (plot.cropId && plot.stage < 3 && plot.moisture === MOISTURE.DRY && !plot.inGlasshouse)
       ? '#A3321D'
-      : HUD_PARCHMENT_THEME.ink;
-  ctx.lineWidth = plot.wilted ? 2.4 : 1.7;
+      : ink;
+  ctx.lineWidth = plot.wilted ? 2.4 : 1.6;
   ctx.beginPath();
   ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 8);
   ctx.fill();
   ctx.stroke();
 
-  // Inner recessed top loam rim shadow for 2.5D depth
   ctx.fillStyle = 'rgba(20, 14, 8, 0.24)';
   ctx.beginPath();
   ctx.roundRect(rect.x + 2, rect.y + 1, rect.w - 4, 6, 4);
   ctx.fill();
 
-  // Soil furrow lines
   ctx.strokeStyle =
     plot.moisture === MOISTURE.DRY ? 'rgba(92, 60, 32, 0.34)' : 'rgba(255, 240, 210, 0.14)';
   ctx.lineWidth = 1.2;
@@ -287,7 +295,7 @@ function drawSoilTile(ctx, plot, rect, palette, state, index) {
 function drawPlotStatusBadge(ctx, plot, rect, frostGuarded) {
   let text = '';
   let fill = HUD_PARCHMENT_THEME.bg;
-  let ink = HUD_PARCHMENT_THEME.ink;
+  let ink = HUD_PARCHMENT_THEME.woodInk;
   let w = 32;
 
   if (plot.wilted) {
@@ -298,7 +306,7 @@ function drawPlotStatusBadge(ctx, plot, rect, frostGuarded) {
   } else if (plot.stage >= 3) {
     text = 'RIPE!';
     fill = HUD_PARCHMENT_THEME.goldBright;
-    ink = HUD_PARCHMENT_THEME.ink;
+    ink = HUD_PARCHMENT_THEME.woodInk;
     w = 38;
   } else if (plot.inGlasshouse || frostGuarded) {
     text = 'SAFE';
@@ -313,7 +321,7 @@ function drawPlotStatusBadge(ctx, plot, rect, frostGuarded) {
   } else {
     text = `${getDaysRemaining(plot)}D`;
     fill = '#E5F2DB';
-    ink = HUD_PARCHMENT_THEME.ink;
+    ink = HUD_PARCHMENT_THEME.woodInk;
     w = 27;
   }
 
@@ -322,7 +330,7 @@ function drawPlotStatusBadge(ctx, plot, rect, frostGuarded) {
 
 function drawMiniTag(ctx, x, y, w, fill, ink, text) {
   ctx.fillStyle = fill;
-  ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
+  ctx.strokeStyle = HUD_PARCHMENT_THEME.woodInk;
   ctx.lineWidth = 1.3;
   ctx.beginPath();
   ctx.roundRect(x, y, w, 13, 4);
@@ -338,7 +346,7 @@ function drawMoistureDrops(ctx, x, y, count) {
   for (let i = 0; i < count; i++) {
     const dx = x - i * 12;
     ctx.fillStyle = HUD_PARCHMENT_THEME.tealLight;
-    ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
+    ctx.strokeStyle = HUD_PARCHMENT_THEME.woodInk;
     ctx.lineWidth = 1.3;
     ctx.beginPath();
     ctx.moveTo(dx, y - 5.5);
