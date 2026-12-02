@@ -5,6 +5,9 @@ export function renderCourtyardScene(ctx, state, palette, time) {
   ctx.save();
   drawFlagstoneFloor(ctx, palette);
   drawSunlightOverlay(ctx, state, palette);
+  if (state.season === 'spring' && state.phase !== 'dayend') {
+    drawSpringGrassAndBlossoms(ctx, palette);
+  }
   drawCornerPlanters(ctx, palette);
   drawRefillWell(ctx, state, palette);
   if (state.season === 'autumn' && state.phase !== 'dayend') {
@@ -152,23 +155,64 @@ function drawRefillWell(ctx, state, palette) {
   ctx.fillText(`WELL ${state.inventory.water}/${state.inventory.maxWater}`, cx, r.y + r.h - 9);
 }
 
+function drawSpringGrassAndBlossoms(ctx, palette) {
+  const tufts = [
+    [98, 178], [118, 492], [642, 134], [648, 524],
+    [1192, 198], [1198, 460], [280, 336], [992, 336],
+    [114, 232], [1184, 342],
+  ];
+  for (let i = 0; i < tufts.length; i++) {
+    const [tx, ty] = tufts[i];
+    ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
+    ctx.lineWidth = 1.4;
+    ctx.fillStyle = palette.grassTuft || '#5D9B56';
+    for (const [dx, rot] of [[-5, -0.35], [0, 0], [5, 0.35]]) {
+      ctx.beginPath();
+      ctx.ellipse(tx + dx, ty, 3, 8, rot, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    if (i % 2 === 0) {
+      ctx.fillStyle = palette.blossom || '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(tx + 7, ty - 5, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = HUD_PARCHMENT_THEME.goldBright;
+      ctx.beginPath();
+      ctx.arc(tx + 7, ty - 5, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
 function drawAutumnMapleLeaves(ctx, time) {
   const leaves = [
-    { x: 120, y: 140, c: '#D9532F', r: 0.4 },
-    { x: 635, y: 195, c: '#E59A24', r: -0.5 },
-    { x: 645, y: 420, c: '#C74026', r: 0.7 },
-    { x: 1185, y: 265, c: '#E59A24', r: 0.2 },
-    { x: 96, y: 465, c: '#D9532F', r: -0.6 },
-    { x: 1170, y: 495, c: '#C74026', r: 0.5 },
-    { x: 560, y: 315, c: '#E59A24', r: 0.9 },
+    { x: 94, y: 150, c: '#B83322', r: 0.4, s: 1.25 },
+    { x: 118, y: 224, c: '#E68A1E', r: -0.4, s: 1.15 },
+    { x: 632, y: 158, c: '#C43820', r: 0.5, s: 1.3 },
+    { x: 654, y: 274, c: '#EB9B28', r: -0.5, s: 1.2 },
+    { x: 642, y: 418, c: '#B83322', r: 0.7, s: 1.3 },
+    { x: 1190, y: 185, c: '#E68A1E', r: 0.2, s: 1.25 },
+    { x: 1196, y: 315, c: '#C43820', r: -0.3, s: 1.2 },
+    { x: 1178, y: 472, c: '#EB9B28', r: 0.5, s: 1.3 },
+    { x: 92, y: 465, c: '#C43820', r: -0.6, s: 1.25 },
+    { x: 116, y: 540, c: '#E68A1E', r: 0.4, s: 1.15 },
+    { x: 245, y: 336, c: '#B83322', r: -0.2, s: 1.25 },
+    { x: 430, y: 332, c: '#EB9B28', r: 0.8, s: 1.2 },
+    { x: 560, y: 338, c: '#C43820', r: 0.9, s: 1.25 },
+    { x: 830, y: 336, c: '#E68A1E', r: -0.7, s: 1.2 },
+    { x: 1015, y: 334, c: '#B83322', r: 0.3, s: 1.25 },
+    { x: 650, y: 540, c: '#EB9B28', r: -0.4, s: 1.2 },
   ];
   for (let i = 0; i < leaves.length; i++) {
     const lf = leaves[i];
-    const dx = Math.sin(time * 0.9 + i) * 6;
-    const dy = Math.cos(time * 0.7 + i) * 4;
+    const dx = Math.sin(time * 0.9 + i) * 5;
+    const dy = Math.cos(time * 0.7 + i) * 3;
     ctx.save();
     ctx.translate(lf.x + dx, lf.y + dy);
-    ctx.rotate(lf.r + Math.sin(time + i) * 0.12);
+    ctx.rotate(lf.r + Math.sin(time + i) * 0.1);
+    ctx.scale(lf.s, lf.s);
     ctx.fillStyle = lf.c;
     ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
     ctx.lineWidth = 1.3;

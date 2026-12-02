@@ -83,31 +83,104 @@ function drawSproutStage(ctx, spec, sway) {
 }
 
 function drawLeafyBudStage(ctx, spec, sway) {
-  if (spec.id === 'bluebell_pea') drawMiniTrellis(ctx, 36);
+  if (spec.id === 'bluebell_pea') drawMiniTrellis(ctx, 38);
   ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
   ctx.lineWidth = 2;
 
-  // Lush rosette / bush base
-  ctx.fillStyle = spec.leafTint;
-  const leaves = [
-    [-16, 4, 13, 7, -0.5],
-    [16, 4, 13, 7, 0.5],
-    [-10, -10, 12, 7, -0.35],
-    [10, -10, 12, 7, 0.35],
-  ];
-  for (const [lx, ly, rx, ry, rot] of leaves) {
+  if (spec.id === 'sun_radish') {
+    ctx.fillStyle = spec.leafTint;
+    for (const [lx, ly, rot] of [[-13, -12, -0.45], [0, -16, 0], [13, -12, 0.45]]) {
+      ctx.beginPath();
+      ctx.ellipse(lx + sway * 0.3, ly, 7.5, 11, rot, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    // Scarlet radish shoulder peeking out
+    ctx.fillStyle = '#DE3E34';
     ctx.beginPath();
-    ctx.ellipse(lx + sway * 0.3, ly, rx, ry, rot, 0, Math.PI * 2);
+    ctx.ellipse(0, 4, 11, 8, 0, Math.PI, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    return;
+  }
+
+  if (spec.id === 'bluebell_pea') {
+    ctx.fillStyle = spec.leafTint;
+    for (const [lx, ly, rot] of [[-12, -4, -0.4], [12, -6, 0.4], [-8, -16, -0.25]]) {
+      ctx.beginPath();
+      ctx.ellipse(lx + sway * 0.3, ly, 10, 6, rot, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#2E6AD1';
+    for (const [bx, by] of [[-10, -2], [2, -12], [11, -3]]) {
+      ctx.beginPath();
+      ctx.arc(bx + sway * 0.3, by, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    return;
+  }
+
+  if (spec.id === 'saffron_crocus') {
+    ctx.fillStyle = spec.leafTint;
+    for (const dx of [-13, -5, 5, 13]) {
+      ctx.beginPath();
+      ctx.moveTo(dx * 0.35, 12);
+      ctx.lineTo(dx + sway * 0.3, -13);
+      ctx.lineTo(dx * 0.35 + 4, 12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#8546C7';
+    for (const [bx, by] of [[-7, -11], [0, -16], [7, -11]]) {
+      ctx.beginPath();
+      ctx.ellipse(bx + sway * 0.3, by, 4.5, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    return;
+  }
+
+  if (spec.id === 'amber_squash') {
+    ctx.fillStyle = spec.leafTint;
+    for (const [lx, ly, rot] of [[-15, 2, -0.4], [15, 2, 0.4], [0, -8, 0]]) {
+      ctx.beginPath();
+      ctx.ellipse(lx + sway * 0.3, ly, 11, 7, rot, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    // Small ribbed ochre baby gourd
+    ctx.fillStyle = '#E69222';
+    ctx.beginPath();
+    ctx.ellipse(0, 3, 12, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#F7B742';
+    ctx.beginPath();
+    ctx.ellipse(0, 3, 5.5, 8.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    return;
+  }
+
+  // Frost Berry Stage 2: frosty shrub + ruby berry buds
+  ctx.fillStyle = spec.leafTint;
+  for (const [lx, ly] of [[-12, 2], [12, 2], [0, -8]]) {
+    ctx.beginPath();
+    ctx.arc(lx + sway * 0.3, ly, 10, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   }
-
-  // Distinct species bud
-  ctx.fillStyle = spec.accent;
-  ctx.beginPath();
-  ctx.arc(sway * 0.4, -14, 7.5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
+  ctx.fillStyle = '#C92A4F';
+  for (const [bx, by] of [[-9, -3], [9, -4], [0, -11], [2, 3]]) {
+    ctx.beginPath();
+    ctx.arc(bx + sway * 0.3, by, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
 }
 
 function drawRipeHarvestStage(ctx, spec, sway, time) {

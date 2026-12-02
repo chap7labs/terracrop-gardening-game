@@ -39,80 +39,56 @@ function drawParticles(ctx, state) {
 }
 
 function drawTitleBanner(ctx) {
-  const w = 620;
-  const h = 204;
+  // Sleek promenade ribbon positioned between Bed I/II and Bed III/IV with zero crop obstruction
+  const w = 592;
+  const h = 48;
   const x = (CANVAS_W - w) * 0.5;
-  const y = 82;
+  const y = 310;
 
   ctx.save();
-  ctx.fillStyle = 'rgba(30, 36, 30, 0.22)';
+  ctx.fillStyle = 'rgba(30, 36, 30, 0.2)';
   ctx.beginPath();
-  ctx.roundRect(x + 4, y + 6, w, h, 16);
+  ctx.roundRect(x + 3, y + 4, w, h, 12);
   ctx.fill();
 
   ctx.fillStyle = HUD_PARCHMENT_THEME.bg;
   ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
-  ctx.lineWidth = 2.6;
+  ctx.lineWidth = 2.4;
   ctx.beginPath();
-  ctx.roundRect(x, y, w, h, 16);
+  ctx.roundRect(x, y, w, h, 12);
   ctx.fill();
   ctx.stroke();
 
-  // Header & botanical emblem
   ctx.fillStyle = HUD_PARCHMENT_THEME.ink;
-  ctx.font = 'bold 32px Georgia, serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('TERRACROP', CANVAS_W * 0.5, y + 42);
+  ctx.font = 'bold 21px Georgia, serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('TERRACROP', x + 18, y + 31);
 
   ctx.fillStyle = HUD_PARCHMENT_THEME.muted;
-  ctx.font = 'bold 12.5px "Trebuchet MS", sans-serif';
-  ctx.fillText('SUNLIT RAISED-BED BOTANICAL ALMANAC · DAY 01 MORNING', CANVAS_W * 0.5, y + 64);
+  ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
+  ctx.fillText('· DAY 01 PLANTING', x + 162, y + 30);
 
-  // 3 oversized concise badges
-  const steps = [
-    { title: '1. PLANT', sub: '1d–4d Schedules', fill: '#E5F2DB' },
-    { title: '2. WATER & SOIL', sub: 'Carryover Loam', fill: '#DCF1F4' },
-    { title: '3. DAY 7 MARKET', sub: '2x Season Bonus', fill: '#F9E6B8' },
-  ];
-  for (let i = 0; i < 3; i++) {
-    const bx = x + 22 + i * 194;
-    const by = y + 78;
-    ctx.fillStyle = steps[i].fill;
-    ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    ctx.roundRect(bx, by, 186, 58, 10);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = HUD_PARCHMENT_THEME.ink;
-    ctx.font = 'bold 13.5px "Trebuchet MS", sans-serif';
-    ctx.fillText(steps[i].title, bx + 93, by + 24);
-    ctx.fillStyle = HUD_PARCHMENT_THEME.muted;
-    ctx.font = 'bold 11.5px "Trebuchet MS", sans-serif';
-    ctx.fillText(steps[i].sub, bx + 93, by + 44);
-  }
-
-  // CTA button
+  // CTA button inside right side of ribbon
   ctx.fillStyle = HUD_PARCHMENT_THEME.leaf;
   ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
-  ctx.lineWidth = 2.2;
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.roundRect(TITLE_CTA_RECT.x, TITLE_CTA_RECT.y, TITLE_CTA_RECT.w, TITLE_CTA_RECT.h, 10);
+  ctx.roundRect(TITLE_CTA_RECT.x, TITLE_CTA_RECT.y, TITLE_CTA_RECT.w, TITLE_CTA_RECT.h, 8);
   ctx.fill();
   ctx.stroke();
 
   ctx.fillStyle = '#FFFFFF';
-  ctx.font = 'bold 15.5px "Trebuchet MS", sans-serif';
-  ctx.fillText('[SPACE / CLICK] START GARDEN', CANVAS_W * 0.5, TITLE_CTA_RECT.y + 28);
+  ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('[SPACE / CLICK] START', TITLE_CTA_RECT.x + TITLE_CTA_RECT.w * 0.5, TITLE_CTA_RECT.y + 23);
   ctx.restore();
 }
 
 function drawDayEndAlmanac(ctx, summary) {
   ctx.save();
-  // Floating carryover badges placed cleanly in the wide walkway between Bed I and Bed III
-  drawLeftGardenBadge(ctx, 152, 314, `MOISTURE -> DAY ${String(summary.nextDay).padStart(2, '0')}`, '#DCF1F4', 216);
-  drawLeftGardenBadge(ctx, 380, 314, 'GROWTH +1 STAGE', '#E5F2DB', 190);
+  // Floating carryover badges placed cleanly in the widened stone promenade between Bed I and Bed III
+  drawLeftGardenBadge(ctx, 152, 318, `MOISTURE -> DAY ${String(summary.nextDay).padStart(2, '0')}`, '#DCF1F4', 216);
+  drawLeftGardenBadge(ctx, 380, 318, 'GROWTH +1 STAGE', '#E5F2DB', 190);
 
   // Right-hand Almanac Card
   const c = DAYEND_CARD_RECT;

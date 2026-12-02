@@ -25,9 +25,10 @@ function drawTopBar(ctx, state) {
   drawParchmentBox(ctx, TOP_BAR_RECT.x, TOP_BAR_RECT.y, TOP_BAR_RECT.w, TOP_BAR_RECT.h, 12);
 
   const seasonCfg = getSeasonConfig(state.season);
+  const isAutumn = seasonCfg.id === 'autumn';
   // Left season & day pill
-  drawPill(ctx, 24, 18, 162, 40, seasonCfg.id === 'autumn' ? '#F6DEB2' : '#E5F2DB');
-  ctx.fillStyle = HUD_PARCHMENT_THEME.ink;
+  drawPill(ctx, 24, 18, 162, 40, isAutumn ? '#C4491D' : '#D9F0CE');
+  ctx.fillStyle = isAutumn ? '#FFFFFF' : HUD_PARCHMENT_THEME.ink;
   ctx.font = 'bold 14px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'center';
   const dayStr = String(state.day).padStart(2, '0');
@@ -134,24 +135,24 @@ function drawToolsSection(ctx, state) {
     ctx.textAlign = 'left';
     ctx.fillText(info.key, slot.x + 5, slot.y + 12);
 
-    drawToolMiniIcon(ctx, slot.id, slot.x + slot.w * 0.5, slot.y + 25);
+    drawToolMiniIcon(ctx, slot.id, slot.x + slot.w * 0.5, slot.y + (slot.id === 'water' ? 20 : 25));
 
     if (slot.id === 'water') {
-      // Live water fill bar
+      // Live water fill bar with clean vertical clearance above "CAN"
       const pct = state.inventory.water / state.inventory.maxWater;
       ctx.fillStyle = '#D7D2C3';
-      ctx.fillRect(slot.x + 8, slot.y + 42, slot.w - 16, 6);
+      ctx.fillRect(slot.x + 8, slot.y + 34, slot.w - 16, 6);
       ctx.fillStyle = HUD_PARCHMENT_THEME.teal;
-      ctx.fillRect(slot.x + 8, slot.y + 42, (slot.w - 16) * pct, 6);
+      ctx.fillRect(slot.x + 8, slot.y + 34, (slot.w - 16) * pct, 6);
       ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
       ctx.lineWidth = 1;
-      ctx.strokeRect(slot.x + 8, slot.y + 42, slot.w - 16, 6);
+      ctx.strokeRect(slot.x + 8, slot.y + 34, slot.w - 16, 6);
     }
 
     ctx.fillStyle = HUD_PARCHMENT_THEME.ink;
     ctx.font = 'bold 9.5px "Trebuchet MS", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(info.label, slot.x + slot.w * 0.5, slot.y + 56);
+    ctx.fillText(info.label, slot.x + slot.w * 0.5, slot.y + 55);
   }
 }
 

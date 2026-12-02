@@ -45,7 +45,7 @@ export function beginEndOfDay(state, audio) {
     ripePlotCount,
     wetCarryCount,
     richSoilCount,
-    daysUntilMarket: getDaysUntilMarket(nextDay),
+    daysUntilMarket: getDaysUntilMarket(state.day),
     featuredCropName: featuredCrop ? featuredCrop.name : 'Market Crop',
     featuredCropId: featuredCrop ? featuredCrop.id : 'bluebell_pea',
   };

@@ -8,15 +8,15 @@ export const MUTE_BTN_RECT = { x: 1220, y: 18, w: 36, h: 40 };
 export const BOTTOM_DOCK_RECT = { x: 14, y: 618, w: 1252, h: 92 };
 export const WELL_RECT = { x: 24, y: 274, w: 94, h: 134 };
 
-export const TITLE_CTA_RECT = { x: 472, y: 230, w: 336, h: 44 };
+export const TITLE_CTA_RECT = { x: 726, y: 316, w: 196, h: 36 };
 export const DAYEND_CARD_RECT = { x: 678, y: 88, w: 572, h: 510 };
 export const DAYEND_CTA_RECT = { x: 718, y: 526, w: 492, h: 52 };
 
 export const BED_DEFS = [
-  { id: 0, label: 'BED I', x: 146, y: 92, cols: 3, rows: 2, plotW: 124, plotH: 94, gap: 10, pad: 14 },
-  { id: 1, label: 'BED II', x: 706, y: 92, cols: 3, rows: 2, plotW: 124, plotH: 94, gap: 10, pad: 14 },
-  { id: 2, label: 'BED III', x: 146, y: 356, cols: 3, rows: 2, plotW: 124, plotH: 94, gap: 10, pad: 14 },
-  { id: 3, label: 'BED IV', x: 706, y: 356, cols: 3, rows: 2, plotW: 124, plotH: 94, gap: 10, pad: 14 },
+  { id: 0, label: 'BED I', x: 146, y: 84, cols: 3, rows: 2, plotW: 124, plotH: 90, gap: 10, pad: 14 },
+  { id: 1, label: 'BED II', x: 706, y: 84, cols: 3, rows: 2, plotW: 124, plotH: 90, gap: 10, pad: 14 },
+  { id: 2, label: 'BED III', x: 146, y: 368, cols: 3, rows: 2, plotW: 124, plotH: 90, gap: 10, pad: 14 },
+  { id: 3, label: 'BED IV', x: 706, y: 368, cols: 3, rows: 2, plotW: 124, plotH: 90, gap: 10, pad: 14 },
 ];
 
 export const TOOL_ORDER = ['water', 'harvest', 'compost', 'refill'];

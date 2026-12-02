@@ -81,8 +81,10 @@ function drawGardener(ctx, state, time) {
   ctx.fill();
   ctx.stroke();
 
-  if (state.activeTool === 'water' || state.phase === 'title') {
+  if (state.activeTool === 'water') {
     drawHeldWateringCan(ctx, isPouring, time);
+  } else if (state.activeTool === 'seed') {
+    drawHeldSeedPacket(ctx, g.pourTimer > 0, time);
   } else if (state.activeTool === 'compost') {
     drawHeldCompostScoop(ctx);
   } else {
@@ -162,6 +164,41 @@ function drawHeldWateringCan(ctx, isPouring, time) {
     ctx.beginPath();
     ctx.ellipse(76, 30, 12, 5, -0.2, 0, Math.PI * 2);
     ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawHeldSeedPacket(ctx, isScattering, time) {
+  ctx.save();
+  ctx.translate(26, 4);
+  ctx.rotate(isScattering ? 0.28 : 0.05);
+  ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
+  ctx.lineWidth = 2;
+
+  ctx.fillStyle = '#FDF4DC';
+  ctx.beginPath();
+  ctx.roundRect(-9, -12, 20, 25, 4);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = HUD_PARCHMENT_THEME.leaf;
+  ctx.beginPath();
+  ctx.arc(1, 0, 5.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  if (isScattering) {
+    const phase = (time * 4) % 1;
+    for (let i = 0; i < 7; i++) {
+      const t = (i / 7 + phase * 0.35) % 1;
+      const sx = 14 + t * 38;
+      const sy = -2 + t * t * 32 + (i % 3 - 1) * 4;
+      ctx.fillStyle = HUD_PARCHMENT_THEME.goldBright;
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, 3, 2, 0.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
   }
   ctx.restore();
 }
