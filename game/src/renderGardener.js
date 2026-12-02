@@ -7,13 +7,13 @@ export function renderGardenerAndCallouts(ctx, state, time) {
 
 function drawGardener(ctx, state, time) {
   const g = state.gardener;
-  const bob = Math.sin(time * 3.5) * 1.6 - g.actionBob * 8;
-  const isPouring = state.activeTool === 'water' && g.pourTimer > 0;
+  const bob = Math.sin(time * 3.5) * 1.5 - g.actionBob * 8;
+  const pose = g.pose || (state.activeTool === 'water' ? 'pouring' : 'idle');
 
   ctx.save();
   ctx.translate(g.x, g.y + bob);
 
-  // Soft shadow on flagstone/walkway
+  // Ground shadow
   ctx.fillStyle = 'rgba(30, 36, 30, 0.22)';
   ctx.beginPath();
   ctx.ellipse(0, 34 - bob, 22, 8, 0, 0, Math.PI * 2);
@@ -44,20 +44,16 @@ function drawGardener(ctx, state, time) {
   ctx.fill();
   ctx.stroke();
 
-  // Head & friendly face
+  // Head & expressive face per pose
   ctx.fillStyle = '#F4C9A1';
   ctx.beginPath();
   ctx.arc(0, -14, 13, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = HUD_PARCHMENT_THEME.ink;
-  ctx.beginPath();
-  ctx.arc(4, -14, 1.8, 0, Math.PI * 2);
-  ctx.arc(9, -14, 1.8, 0, Math.PI * 2);
-  ctx.fill();
+  drawGardenerFace(ctx, pose);
 
-  // Wide woven straw sunhat + green ribbon
+  // Straw sunhat + green ribbon
   ctx.fillStyle = '#E6BD5A';
   ctx.beginPath();
   ctx.ellipse(0, -22, 23, 7, 0, 0, Math.PI * 2);
@@ -74,24 +70,57 @@ function drawGardener(ctx, state, time) {
   ctx.fillRect(-12, -25, 24, 4);
   ctx.strokeRect(-12, -25, 24, 4);
 
-  // Extended arm holding tool (Watering Can ALWAYS prominent when selected)
+  // Alert exclamation badge if worried near dry/wilted bed
+  if (pose === 'alert') {
+    ctx.fillStyle = '#D9482B';
+    ctx.beginPath();
+    ctx.arc(-18, -32, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('!', -18, -28);
+  }
+
+  // Extended arm & held prop
   ctx.fillStyle = '#F4C9A1';
   ctx.beginPath();
   ctx.roundRect(8, -1, 16, 8, 4);
   ctx.fill();
   ctx.stroke();
 
-  if (state.activeTool === 'water') {
-    drawHeldWateringCan(ctx, isPouring, time);
-  } else if (state.activeTool === 'seed') {
+  if (pose === 'harvesting') {
+    drawHeldHarvestBasket(ctx);
+  } else if (pose === 'planting' || state.activeTool === 'seed') {
     drawHeldSeedPacket(ctx, g.pourTimer > 0, time);
   } else if (state.activeTool === 'compost') {
     drawHeldCompostScoop(ctx);
   } else {
-    drawHeldTrowel(ctx);
+    drawHeldWateringCan(ctx, g.pourTimer > 0, time);
   }
 
   ctx.restore();
+}
+
+function drawGardenerFace(ctx, pose) {
+  ctx.fillStyle = HUD_PARCHMENT_THEME.ink;
+  ctx.beginPath();
+  ctx.arc(4, -15, 1.8, 0, Math.PI * 2);
+  ctx.arc(9, -15, 1.8, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  if (pose === 'alert') {
+    ctx.moveTo(2, -19);
+    ctx.lineTo(10, -17);
+    ctx.arc(6, -7, 3, Math.PI * 1.15, Math.PI * 1.85);
+  } else {
+    ctx.arc(6, -11, 4, 0.15, Math.PI - 0.15);
+  }
+  ctx.stroke();
 }
 
 function drawHeldWateringCan(ctx, isPouring, time) {
@@ -102,7 +131,6 @@ function drawHeldWateringCan(ctx, isPouring, time) {
   ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
   ctx.lineWidth = 2.2;
 
-  // Curved brass handle
   ctx.beginPath();
   ctx.arc(-6, -6, 13, Math.PI * 0.75, Math.PI * 1.95);
   ctx.strokeStyle = '#D99B16';
@@ -112,7 +140,6 @@ function drawHeldWateringCan(ctx, isPouring, time) {
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  // Long angled copper spout + perforated rose
   ctx.fillStyle = '#D97B38';
   ctx.beginPath();
   ctx.moveTo(12, 2);
@@ -129,7 +156,6 @@ function drawHeldWateringCan(ctx, isPouring, time) {
   ctx.fill();
   ctx.stroke();
 
-  // Gleaming copper body + teal band
   ctx.fillStyle = '#D47333';
   ctx.beginPath();
   ctx.roundRect(-14, -10, 29, 25, 6);
@@ -140,11 +166,9 @@ function drawHeldWateringCan(ctx, isPouring, time) {
   ctx.fillRect(-13, -1, 27, 8);
   ctx.strokeRect(-13, -1, 27, 8);
 
-  // Specular gleam
   ctx.fillStyle = 'rgba(255, 245, 220, 0.55)';
   ctx.fillRect(-10, -8, 6, 20);
 
-  // Sparkling pouring water droplets stream + landing splash ring
   if (isPouring) {
     const phase = (time * 5) % 1;
     for (let i = 0; i < 10; i++) {
@@ -165,6 +189,46 @@ function drawHeldWateringCan(ctx, isPouring, time) {
     ctx.ellipse(76, 30, 12, 5, -0.2, 0, Math.PI * 2);
     ctx.stroke();
   }
+  ctx.restore();
+}
+
+function drawHeldHarvestBasket(ctx) {
+  ctx.save();
+  ctx.translate(26, -6);
+  ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
+  ctx.lineWidth = 2;
+
+  ctx.beginPath();
+  ctx.arc(0, -6, 12, Math.PI, 0);
+  ctx.stroke();
+
+  // Brimming produce inside basket
+  ctx.fillStyle = '#E68E1E';
+  ctx.beginPath();
+  ctx.arc(-5, -4, 7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#8546C7';
+  ctx.beginPath();
+  ctx.arc(5, -5, 6.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#C92A4F';
+  ctx.beginPath();
+  ctx.arc(0, -2, 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Woven wicker basket
+  ctx.fillStyle = '#C88D4C';
+  ctx.beginPath();
+  ctx.moveTo(-14, -2);
+  ctx.lineTo(14, -2);
+  ctx.lineTo(10, 14);
+  ctx.lineTo(-10, 14);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -203,25 +267,6 @@ function drawHeldSeedPacket(ctx, isScattering, time) {
   ctx.restore();
 }
 
-function drawHeldTrowel(ctx) {
-  ctx.save();
-  ctx.translate(22, 4);
-  ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
-  ctx.lineWidth = 2;
-  ctx.fillStyle = '#9E6135';
-  ctx.fillRect(-2, -3, 12, 6);
-  ctx.strokeRect(-2, -3, 12, 6);
-  ctx.fillStyle = '#CBD5E1';
-  ctx.beginPath();
-  ctx.moveTo(10, -5);
-  ctx.lineTo(24, 0);
-  ctx.lineTo(10, 5);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
-}
-
 function drawHeldCompostScoop(ctx) {
   ctx.save();
   ctx.translate(22, 4);
@@ -242,12 +287,12 @@ function drawHeldCompostScoop(ctx) {
 function drawComicCallouts(ctx, state) {
   for (const c of state.callouts) {
     ctx.save();
-    ctx.font = 'bold 14px "Trebuchet MS", sans-serif';
+    ctx.font = 'bold 13.5px "Trebuchet MS", sans-serif';
     const textW = ctx.measureText(c.text).width;
-    const w = textW + 24;
-    const h = 30;
-    const bx = Math.max(20, Math.min(1260 - w, c.x - w * 0.5));
-    const by = Math.max(74, Math.min(580, c.y - h));
+    const w = textW + 22;
+    const h = 28;
+    const bx = Math.max(222, Math.min(1256 - w, c.x - w * 0.5));
+    const by = Math.max(76, Math.min(580, c.y - h));
 
     ctx.fillStyle = 'rgba(30, 36, 30, 0.16)';
     ctx.beginPath();
@@ -262,27 +307,25 @@ function drawComicCallouts(ctx, state) {
     ctx.fill();
     ctx.stroke();
 
-    // Pointer tail
     const tipX = Math.max(bx + 12, Math.min(bx + w - 12, c.x));
     ctx.beginPath();
-    ctx.moveTo(tipX - 6, by + h - 1);
-    ctx.lineTo(tipX, by + h + 8);
-    ctx.lineTo(tipX + 6, by + h - 1);
+    ctx.moveTo(tipX - 5, by + h - 1);
+    ctx.lineTo(tipX, by + h + 7);
+    ctx.lineTo(tipX + 5, by + h - 1);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    const textColor =
+    ctx.fillStyle =
       c.tone === 'teal'
         ? '#1A6872'
         : c.tone === 'gold'
           ? '#9E6100'
           : c.tone === 'terracotta'
-            ? '#9A3F25'
+            ? '#B5381D'
             : HUD_PARCHMENT_THEME.ink;
-    ctx.fillStyle = textColor;
     ctx.textAlign = 'center';
-    ctx.fillText(c.text, bx + w * 0.5, by + 20);
+    ctx.fillText(c.text, bx + w * 0.5, by + 18.5);
     ctx.restore();
   }
 }

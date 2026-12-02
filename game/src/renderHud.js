@@ -1,22 +1,31 @@
+import { canFulfillOrder } from './almanacOrders.js';
 import { CROP_ORDER, getCropSpec } from './cropCatalog.js';
 import {
   BOTTOM_DOCK_RECT,
   END_DAY_BTN_RECT,
   getHarvestSlotRects,
+  getOrderRowRects,
   getSeedSlotRects,
   getSellAllBtnRect,
   getToolSlotRects,
+  getUpgradeRowRects,
   MUTE_BTN_RECT,
+  ORDERS_PANEL_RECT,
   TOP_BAR_RECT,
+  UPGRADES_PANEL_RECT,
 } from './gardenLayout.js';
+import { hasUpgrade, UPGRADE_CATALOG, UPGRADE_ORDER } from './gardenUpgrades.js';
 import { getEffectiveSellPrice, getTotalHarvestCount } from './inventoryLedger.js';
 import { HUD_PARCHMENT_THEME } from './palette.js';
 import { renderCropIcon } from './renderCropStages.js';
 import { getDayWeather, getFeaturedMarketCrop, getSeasonConfig, SEASON_LENGTH } from './seasonCalendar.js';
+import { getNextThreeDaysForecast } from './weather.js';
 
 export function renderGardenHud(ctx, state) {
   ctx.save();
   drawTopBar(ctx, state);
+  drawLeftOrdersPanel(ctx, state);
+  drawLeftUpgradesPanel(ctx, state);
   drawBottomDock(ctx, state);
   ctx.restore();
 }
@@ -26,90 +35,230 @@ function drawTopBar(ctx, state) {
 
   const seasonCfg = getSeasonConfig(state.season);
   const isAutumn = seasonCfg.id === 'autumn';
-  // Left season & day pill
-  drawPill(ctx, 24, 18, 162, 40, isAutumn ? '#C4491D' : '#D9F0CE');
+  drawPill(ctx, 20, 16, 160, 46, isAutumn ? '#C4491D' : '#D9F0CE');
   ctx.fillStyle = isAutumn ? '#FFFFFF' : HUD_PARCHMENT_THEME.ink;
-  ctx.font = 'bold 14px "Trebuchet MS", sans-serif';
+  ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'center';
   const dayStr = String(state.day).padStart(2, '0');
-  ctx.fillText(`${seasonCfg.label} · DAY ${dayStr}`, 105, 43);
+  ctx.fillText(`${seasonCfg.label} · DAY ${dayStr}/${SEASON_LENGTH}`, 100, 36);
+  const featSpec = getCropSpec(getFeaturedMarketCrop(state.season));
+  ctx.font = 'bold 10px "Trebuchet MS", sans-serif';
+  ctx.fillText(`D12: 2x ${featSpec.shortName.toUpperCase()}`, 100, 53);
 
-  // 7-Day Season Calendar Strip
-  const startX = 196;
+  // 12-Day Season Calendar Strip
+  const startX = 188;
   for (let d = 1; d <= SEASON_LENGTH; d++) {
-    const cx = startX + (d - 1) * 74;
+    const cx = startX + (d - 1) * 34;
     const isCurrent = d === state.day;
     const isMarket = d === SEASON_LENGTH;
     ctx.fillStyle = isCurrent
       ? HUD_PARCHMENT_THEME.goldBright
       : isMarket
         ? '#F9E6B8'
-        : HUD_PARCHMENT_THEME.card;
+        : d < state.day
+          ? '#E6DFCE'
+          : HUD_PARCHMENT_THEME.card;
     ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
-    ctx.lineWidth = isCurrent ? 2.2 : 1.4;
+    ctx.lineWidth = isCurrent ? 2.2 : 1.3;
     ctx.beginPath();
-    ctx.roundRect(cx, 17, 70, 42, 7);
+    ctx.roundRect(cx, 16, 32, 46, 6);
     ctx.fill();
     ctx.stroke();
 
     const weather = getDayWeather(state.season, d);
     ctx.fillStyle = HUD_PARCHMENT_THEME.ink;
-    ctx.font = 'bold 11px "Trebuchet MS", sans-serif';
+    ctx.font = 'bold 10px "Trebuchet MS", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(isMarket ? '★7 MKT' : isCurrent ? `▶ D${d}` : `D${d}`, cx + 35, 32);
-    drawWeatherGlyph(ctx, cx + 35, 47, weather, isMarket);
+    ctx.fillText(isMarket ? '★12' : `${d}`, cx + 16, 30);
+    drawWeatherGlyph(ctx, cx + 16, 46, weather, isMarket);
   }
 
-  // Market Bonus Preview Pill
-  const featId = getFeaturedMarketCrop(state.season);
-  const featSpec = getCropSpec(featId);
-  drawPill(ctx, 722, 18, 236, 40, '#F7EBD0');
-  renderCropIcon(ctx, featId, 742, 37, 0.44);
-  ctx.fillStyle = HUD_PARCHMENT_THEME.ink;
-  ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
+  // NEXT 3 DAYS Weather Forecast Strip
+  drawPill(ctx, 602, 16, 394, 46, '#F7EBD0');
+  ctx.fillStyle = HUD_PARCHMENT_THEME.muted;
+  ctx.font = 'bold 10px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText(`DAY 7: 2x ${featSpec.shortName.toUpperCase()}`, 762, 42);
+  ctx.fillText('NEXT', 610, 35);
+  ctx.fillText('3D:', 610, 49);
 
-  // Coin Purse Pill
-  drawPill(ctx, 966, 18, 98, 40, '#FAF0D2');
+  const forecast = getNextThreeDaysForecast(state.season, state.day, SEASON_LENGTH);
+  for (let i = 0; i < forecast.length; i++) {
+    const f = forecast[i];
+    const fx = 640 + i * 116;
+    const badgeFill =
+      f.weather === 'RAIN' ? '#DCF1F4' : f.weather === 'FROST' ? '#E4ECFA' : '#FFF4CC';
+    drawPill(ctx, fx, 21, 112, 36, badgeFill);
+    drawWeatherGlyph(ctx, fx + 15, 39, f.weather, false);
+    ctx.fillStyle = HUD_PARCHMENT_THEME.ink;
+    ctx.font = 'bold 10.5px "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(`D${f.day} ${f.weather}`, fx + 27, 35);
+    ctx.fillStyle = f.weather === 'FROST' ? '#B5381D' : HUD_PARCHMENT_THEME.muted;
+    ctx.font = 'bold 9px "Trebuchet MS", sans-serif';
+    ctx.fillText(f.effect, fx + 27, 49);
+  }
+
+  // Coin Purse
+  drawPill(ctx, 1002, 16, 86, 46, '#FAF0D2');
   ctx.fillStyle = HUD_PARCHMENT_THEME.goldBright;
   ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
   ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.arc(985, 38, 9, 0, Math.PI * 2);
+  ctx.arc(1019, 39, 8.5, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = HUD_PARCHMENT_THEME.ink;
   ctx.font = 'bold 15px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'right';
-  ctx.fillText(`${state.inventory.coins}g`, 1054, 43);
+  ctx.fillText(`${state.inventory.coins}g`, 1080, 44);
 
-  // [E] END DAY CTA button
   drawButton(ctx, END_DAY_BTN_RECT, '[E] END DAY', HUD_PARCHMENT_THEME.terracotta, '#FFFFFF');
-
-  // [M] Sound button
   drawButton(ctx, MUTE_BTN_RECT, state.muted ? '🔇' : '🔊', HUD_PARCHMENT_THEME.card, HUD_PARCHMENT_THEME.ink);
+}
+
+function drawLeftOrdersPanel(ctx, state) {
+  const p = ORDERS_PANEL_RECT;
+  drawParchmentBox(ctx, p.x, p.y, p.w, p.h, 12);
+
+  ctx.fillStyle = HUD_PARCHMENT_THEME.ink;
+  ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('ALMANAC ORDERS', p.x + 12, p.y + 24);
+
+  const rows = getOrderRowRects(state.orders);
+  for (const row of rows) {
+    const o = row.order;
+    const spec = getCropSpec(o.cropId);
+    const have = state.inventory.harvest[o.cropId] ?? 0;
+    const ready = canFulfillOrder(state, o);
+
+    ctx.fillStyle = o.completed
+      ? '#E5F2DB'
+      : ready
+        ? '#FBE6A2'
+        : o.expired
+          ? '#ECE4D2'
+          : HUD_PARCHMENT_THEME.card;
+    ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
+    ctx.lineWidth = ready ? 2.2 : 1.4;
+    ctx.beginPath();
+    ctx.roundRect(row.x, row.y, row.w, row.h, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    renderCropIcon(ctx, o.cropId, row.x + 22, row.y + 28, 0.54);
+
+    ctx.fillStyle = HUD_PARCHMENT_THEME.ink;
+    ctx.font = 'bold 11.5px "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(`${o.qty}x ${spec.shortName}`, row.x + 42, row.y + 20);
+
+    ctx.fillStyle = HUD_PARCHMENT_THEME.muted;
+    ctx.font = 'bold 10px "Trebuchet MS", sans-serif';
+    ctx.fillText(`By D${o.byDay} · +${o.bonusPct}%`, row.x + 42, row.y + 37);
+
+    ctx.fillStyle = '#9E6100';
+    ctx.font = 'bold 11.5px "Trebuchet MS", sans-serif';
+    ctx.fillText(`${o.payout}g`, row.x + 42, row.y + 55);
+
+    const badgeText = o.completed ? 'DONE ✓' : ready ? 'SHIP!' : o.expired ? 'LATE' : `${have}/${o.qty}`;
+    const badgeFill = o.completed ? HUD_PARCHMENT_THEME.leaf : ready ? '#D97706' : '#E2D8C3';
+    const badgeInk = o.completed || ready ? '#FFFFFF' : HUD_PARCHMENT_THEME.ink;
+    ctx.fillStyle = badgeFill;
+    ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(row.x + row.w - 54, row.y + 38, 48, 20, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = badgeInk;
+    ctx.font = 'bold 10px "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(badgeText, row.x + row.w - 30, row.y + 51.5);
+  }
+}
+
+function drawLeftUpgradesPanel(ctx, state) {
+  const p = UPGRADES_PANEL_RECT;
+  drawParchmentBox(ctx, p.x, p.y, p.w, p.h, 12);
+
+  ctx.fillStyle = HUD_PARCHMENT_THEME.ink;
+  ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('UPGRADES & BARREL', p.x + 12, p.y + 24);
+
+  const rows = getUpgradeRowRects(UPGRADE_ORDER);
+  for (const row of rows) {
+    const spec = UPGRADE_CATALOG[row.id];
+    const owned = hasUpgrade(state, row.id);
+    const canBuy = !owned && state.inventory.coins >= spec.cost;
+
+    ctx.fillStyle = owned ? '#E5F2DB' : canBuy ? '#FAF0D2' : HUD_PARCHMENT_THEME.card;
+    ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
+    ctx.lineWidth = owned ? 2 : 1.4;
+    ctx.beginPath();
+    ctx.roundRect(row.x, row.y, row.w, row.h, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = HUD_PARCHMENT_THEME.ink;
+    ctx.font = 'bold 11px "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(spec.name, row.x + 8, row.y + 18);
+
+    ctx.fillStyle = HUD_PARCHMENT_THEME.muted;
+    ctx.font = 'bold 9.5px "Trebuchet MS", sans-serif';
+    ctx.fillText(spec.shortDesc, row.x + 8, row.y + 34);
+
+    ctx.fillStyle = owned ? HUD_PARCHMENT_THEME.leaf : canBuy ? '#B45309' : '#B5AC98';
+    ctx.beginPath();
+    ctx.roundRect(row.x + row.w - 50, row.y + 11, 44, 22, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = owned || canBuy ? '#FFFFFF' : HUD_PARCHMENT_THEME.ink;
+    ctx.font = 'bold 10px "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(owned ? 'OWN ✓' : `${spec.cost}g`, row.x + row.w - 28, row.y + 25.5);
+  }
+
+  // Rain Barrel Meter
+  const bx = p.x + 10;
+  const by = p.y + 194;
+  drawPill(ctx, bx, by, p.w - 20, 40, '#DCF1F4');
+  ctx.fillStyle = HUD_PARCHMENT_THEME.ink;
+  ctx.font = 'bold 10.5px "Trebuchet MS", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(`RAIN BARREL`, bx + 8, by + 15);
+  ctx.textAlign = 'right';
+  ctx.fillText(`${state.inventory.rainBarrel}/${state.inventory.maxRainBarrel}`, bx + p.w - 28, by + 15);
+
+  const pct = state.inventory.rainBarrel / state.inventory.maxRainBarrel;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(bx + 8, by + 22, p.w - 36, 9);
+  ctx.fillStyle = HUD_PARCHMENT_THEME.teal;
+  ctx.fillRect(bx + 8, by + 22, (p.w - 36) * pct, 9);
+  ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(bx + 8, by + 22, p.w - 36, 9);
 }
 
 function drawBottomDock(ctx, state) {
   drawParchmentBox(ctx, BOTTOM_DOCK_RECT.x, BOTTOM_DOCK_RECT.y, BOTTOM_DOCK_RECT.w, BOTTOM_DOCK_RECT.h, 12);
 
-  // Section Headers
   ctx.fillStyle = HUD_PARCHMENT_THEME.muted;
   ctx.font = 'bold 10.5px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText('TOOLS', 28, 634);
-  ctx.fillText('SEEDS (PLANT / BUY)', 356, 634);
-  ctx.fillText('HARVEST BASKET', 862, 634);
+  ctx.fillText('TOOLS', 24, 631);
+  ctx.fillText('SEEDS (PLANT / BUY)', 344, 631);
+  ctx.fillText('HARVEST BASKET', 854, 631);
 
-  // Vertical dividers
   ctx.strokeStyle = '#C9B996';
   ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.moveTo(342, 628);
-  ctx.lineTo(342, 702);
-  ctx.moveTo(848, 628);
-  ctx.lineTo(848, 702);
+  ctx.moveTo(330, 624);
+  ctx.lineTo(330, 702);
+  ctx.moveTo(840, 624);
+  ctx.lineTo(840, 702);
   ctx.stroke();
 
   drawToolsSection(ctx, state);
@@ -135,36 +284,33 @@ function drawToolsSection(ctx, state) {
     ctx.textAlign = 'left';
     ctx.fillText(info.key, slot.x + 5, slot.y + 12);
 
-    drawToolMiniIcon(ctx, slot.id, slot.x + slot.w * 0.5, slot.y + (slot.id === 'water' ? 20 : 25));
+    drawToolMiniIcon(ctx, slot.id, slot.x + slot.w * 0.5, slot.y + (slot.id === 'water' ? 21 : 26));
 
     if (slot.id === 'water') {
-      // Live water fill bar with clean vertical clearance above "CAN"
       const pct = state.inventory.water / state.inventory.maxWater;
       ctx.fillStyle = '#D7D2C3';
-      ctx.fillRect(slot.x + 8, slot.y + 34, slot.w - 16, 6);
+      ctx.fillRect(slot.x + 8, slot.y + 36, slot.w - 16, 6);
       ctx.fillStyle = HUD_PARCHMENT_THEME.teal;
-      ctx.fillRect(slot.x + 8, slot.y + 34, (slot.w - 16) * pct, 6);
+      ctx.fillRect(slot.x + 8, slot.y + 36, (slot.w - 16) * pct, 6);
       ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
       ctx.lineWidth = 1;
-      ctx.strokeRect(slot.x + 8, slot.y + 34, slot.w - 16, 6);
+      ctx.strokeRect(slot.x + 8, slot.y + 36, slot.w - 16, 6);
     }
 
     ctx.fillStyle = HUD_PARCHMENT_THEME.ink;
     ctx.font = 'bold 9.5px "Trebuchet MS", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(info.label, slot.x + slot.w * 0.5, slot.y + 55);
+    ctx.fillText(info.label, slot.x + slot.w * 0.5, slot.y + 57);
   }
 }
 
 function drawSeedsSection(ctx, state) {
   const slots = getSeedSlotRects(CROP_ORDER);
-  for (let i = 0; i < slots.length; i++) {
-    const slot = slots[i];
+  for (const slot of slots) {
     const spec = getCropSpec(slot.cropId);
     const active = state.activeTool === 'seed' && state.selectedSeed === slot.cropId;
     drawSlotCard(ctx, slot, active);
 
-    // Schedule badge (1d/2d/3d/4d)
     ctx.fillStyle = HUD_PARCHMENT_THEME.leaf;
     ctx.beginPath();
     ctx.roundRect(slot.x + 4, slot.y + 4, 24, 14, 4);
@@ -174,19 +320,18 @@ function drawSeedsSection(ctx, state) {
     ctx.textAlign = 'center';
     ctx.fillText(spec.tag, slot.x + 16, slot.y + 14);
 
-    // Seed count
     const count = state.inventory.seeds[slot.cropId] ?? 0;
     ctx.fillStyle = HUD_PARCHMENT_THEME.ink;
     ctx.font = 'bold 11px "Trebuchet MS", sans-serif';
     ctx.textAlign = 'right';
     ctx.fillText(`x${count}`, slot.x + slot.w - 5, slot.y + 15);
 
-    renderCropIcon(ctx, slot.cropId, slot.x + slot.w * 0.5, slot.y + 28, 0.52);
+    renderCropIcon(ctx, slot.cropId, slot.x + slot.w * 0.5, slot.y + 29, 0.52);
 
     ctx.fillStyle = HUD_PARCHMENT_THEME.ink;
     ctx.font = 'bold 10px "Trebuchet MS", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`${spec.shortName} · ${spec.seedCost}g`, slot.x + slot.w * 0.5, slot.y + 56);
+    ctx.fillText(`${spec.shortName} · ${spec.seedCost}g`, slot.x + slot.w * 0.5, slot.y + 58);
   }
 }
 
@@ -204,11 +349,11 @@ function drawHarvestSection(ctx, state) {
     ctx.fillStyle = count > 0 ? HUD_PARCHMENT_THEME.ink : HUD_PARCHMENT_THEME.muted;
     ctx.font = 'bold 11px "Trebuchet MS", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`x${count}`, slot.x + slot.w * 0.5, slot.y + 42);
+    ctx.fillText(`x${count}`, slot.x + slot.w * 0.5, slot.y + 43);
 
     ctx.fillStyle = isBonus ? '#B35300' : HUD_PARCHMENT_THEME.muted;
     ctx.font = 'bold 9.5px "Trebuchet MS", sans-serif';
-    ctx.fillText(isBonus ? `2x ${price}g` : `${price}g`, slot.x + slot.w * 0.5, slot.y + 55);
+    ctx.fillText(isBonus ? `2x ${price}g` : `${price}g`, slot.x + slot.w * 0.5, slot.y + 57);
   }
 
   const sellBtn = getSellAllBtnRect();
@@ -277,9 +422,9 @@ function drawWeatherGlyph(ctx, cx, cy, weather, isMarket) {
   ctx.save();
   if (isMarket) {
     ctx.fillStyle = '#B86E00';
-    ctx.font = 'bold 10.5px "Trebuchet MS", sans-serif';
+    ctx.font = 'bold 9.5px "Trebuchet MS", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('2x COIN', cx, cy + 4);
+    ctx.fillText('2x', cx, cy + 4);
     ctx.restore();
     return;
   }
@@ -288,7 +433,7 @@ function drawWeatherGlyph(ctx, cx, cy, weather, isMarket) {
   if (weather === 'SUN') {
     ctx.fillStyle = HUD_PARCHMENT_THEME.goldBright;
     ctx.beginPath();
-    ctx.arc(cx, cy, 5.5, 0, Math.PI * 2);
+    ctx.arc(cx, cy, 5.2, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   } else if (weather === 'RAIN') {
@@ -300,14 +445,27 @@ function drawWeatherGlyph(ctx, cx, cy, weather, isMarket) {
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-  } else {
-    ctx.strokeStyle = HUD_PARCHMENT_THEME.leaf;
+  } else if (weather === 'FROST') {
+    ctx.strokeStyle = '#3B6FD4';
     ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.moveTo(cx - 9, cy - 2);
-    ctx.quadraticCurveTo(cx, cy - 6, cx + 9, cy - 2);
-    ctx.moveTo(cx - 7, cy + 3);
-    ctx.quadraticCurveTo(cx + 2, cy + 6, cx + 8, cy + 2);
+    ctx.moveTo(cx - 5, cy);
+    ctx.lineTo(cx + 5, cy);
+    ctx.moveTo(cx, cy - 5);
+    ctx.lineTo(cx, cy + 5);
+    ctx.moveTo(cx - 3.5, cy - 3.5);
+    ctx.lineTo(cx + 3.5, cy + 3.5);
+    ctx.moveTo(cx - 3.5, cy + 3.5);
+    ctx.lineTo(cx + 3.5, cy - 3.5);
+    ctx.stroke();
+  } else {
+    ctx.strokeStyle = HUD_PARCHMENT_THEME.leaf;
+    ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    ctx.moveTo(cx - 7, cy - 2);
+    ctx.quadraticCurveTo(cx, cy - 5, cx + 7, cy - 2);
+    ctx.moveTo(cx - 5, cy + 3);
+    ctx.quadraticCurveTo(cx + 2, cy + 5, cx + 7, cy + 2);
     ctx.stroke();
   }
   ctx.restore();
@@ -330,7 +488,7 @@ function drawParchmentBox(ctx, x, y, w, h, r) {
 function drawPill(ctx, x, y, w, h, fill) {
   ctx.fillStyle = fill;
   ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
-  ctx.lineWidth = 1.6;
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, 8);
   ctx.fill();
@@ -356,7 +514,7 @@ function drawButton(ctx, rect, label, fill, ink) {
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = ink;
-  ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
+  ctx.font = 'bold 12.5px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText(label, rect.x + rect.w * 0.5, rect.y + rect.h * 0.5 + 4.5);
 }

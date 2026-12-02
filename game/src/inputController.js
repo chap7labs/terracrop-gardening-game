@@ -1,23 +1,29 @@
+import { deliverAlmanacOrder } from './almanacOrders.js';
 import { CROP_ORDER } from './cropCatalog.js';
 import { beginEndOfDay, wakeToNextDay } from './dayTransition.js';
 import {
   CANVAS_H,
   CANVAS_W,
+  COMPOST_CRATE_RECT,
   DAYEND_CTA_RECT,
   END_DAY_BTN_RECT,
   getHarvestSlotRects,
+  getOrderRowRects,
   getSeedSlotRects,
   getSellAllBtnRect,
   getToolSlotRects,
+  getUpgradeRowRects,
   hitTestPlot,
   MUTE_BTN_RECT,
   pointInRect,
+  RAIN_BARREL_RECT,
   TITLE_CTA_RECT,
   WELL_RECT,
 } from './gardenLayout.js';
 import { executePlotAction, refillWateringCan, selectSeed, selectTool } from './gardenerActions.js';
-import { setGardenerTargetPlot } from './gameState.js';
-import { buySeedPacket, sellAllHarvest, sellHarvestCrop } from './inventoryLedger.js';
+import { buyGardenUpgrade, UPGRADE_ORDER } from './gardenUpgrades.js';
+import { addFloatingCallout, setGardenerTargetPlot } from './gameState.js';
+import { buyCompostBag, buySeedPacket, sellAllHarvest, sellHarvestCrop } from './inventoryLedger.js';
 
 export function attachGardenInputs(canvas, state, audio) {
   function toCanvasCoords(ev) {
@@ -69,14 +75,42 @@ function handlePointerClick(x, y, state, audio) {
     return;
   }
 
+  for (const row of getOrderRowRects(state.orders)) {
+    if (pointInRect(x, y, row)) {
+      deliverAlmanacOrder(state, row.order.id, audio);
+      return;
+    }
+  }
+
+  for (const row of getUpgradeRowRects(UPGRADE_ORDER)) {
+    if (pointInRect(x, y, row)) {
+      buyGardenUpgrade(state, row.id, audio);
+      return;
+    }
+  }
+
   if (pointInRect(x, y, WELL_RECT)) {
-    refillWateringCan(state, audio);
+    refillWateringCan(state, audio, false);
+    return;
+  }
+
+  if (pointInRect(x, y, RAIN_BARREL_RECT)) {
+    refillWateringCan(state, audio, true);
+    return;
+  }
+
+  if (pointInRect(x, y, COMPOST_CRATE_RECT)) {
+    if (buyCompostBag(state.inventory)) {
+      selectTool(state, 'compost');
+      addFloatingCallout(state, '+1 RICH COMPOST', COMPOST_CRATE_RECT.x - 44, COMPOST_CRATE_RECT.y + 12, 'gold', 1.6);
+      if (audio) audio.playPlant();
+    }
     return;
   }
 
   for (const slot of getToolSlotRects()) {
     if (pointInRect(x, y, slot)) {
-      if (slot.id === 'refill') refillWateringCan(state, audio);
+      if (slot.id === 'refill') refillWateringCan(state, audio, false);
       else selectTool(state, slot.id);
       return;
     }
@@ -143,7 +177,7 @@ function handleKeyDown(ev, state, audio) {
     const earned = sellAllHarvest(state);
     if (earned > 0 && audio) audio.playCoin();
   } else if (key === 'r') {
-    refillWateringCan(state, audio);
+    refillWateringCan(state, audio, false);
   } else if (key === '1') {
     selectTool(state, 'water');
   } else if (key === '2') {
@@ -151,14 +185,14 @@ function handleKeyDown(ev, state, audio) {
   } else if (key === '3') {
     selectTool(state, 'compost');
   } else if (key === '4') {
-    refillWateringCan(state, audio);
+    refillWateringCan(state, audio, false);
   } else if (key >= '5' && key <= '9') {
     const idx = Number(key) - 5;
     if (CROP_ORDER[idx]) selectSeed(state, CROP_ORDER[idx]);
   } else if (key === ' ' || key === 'enter') {
     ev.preventDefault();
     executePlotAction(state, state.cursorPlot, audio);
-  } else if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
+  } else if (['w', 'a', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
     moveCursor(key, state);
   }
 }

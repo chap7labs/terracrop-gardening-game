@@ -1,19 +1,20 @@
-export const SEASON_LENGTH = 7;
+import { createSeasonOrders, expireOverdueOrders } from './almanacOrders.js';
+import { getWeatherForDay } from './weather.js';
+
+export const SEASON_LENGTH = 12;
 
 export const SEASONS = {
   spring: {
     id: 'spring',
     label: 'SPRING',
-    featuredCropId: 'bluebell_pea',
+    featuredCropId: 'azure_tulip',
     marketMultiplier: 2,
-    forecast: ['SUN', 'SUN', 'RAIN', 'SUN', 'BREEZE', 'RAIN', 'SUN'],
   },
   autumn: {
     id: 'autumn',
     label: 'AUTUMN',
-    featuredCropId: 'amber_squash',
+    featuredCropId: 'amber_pumpkin',
     marketMultiplier: 2,
-    forecast: ['BREEZE', 'SUN', 'RAIN', 'BREEZE', 'SUN', 'BREEZE', 'SUN'],
   },
 };
 
@@ -22,9 +23,7 @@ export function getSeasonConfig(seasonId) {
 }
 
 export function getDayWeather(seasonId, day) {
-  const cfg = getSeasonConfig(seasonId);
-  const idx = Math.max(0, Math.min(SEASON_LENGTH - 1, day - 1));
-  return cfg.forecast[idx];
+  return getWeatherForDay(seasonId, day);
 }
 
 export function getFeaturedMarketCrop(seasonId) {
@@ -43,8 +42,11 @@ export function advanceCalendarDay(state) {
   let nextDay = state.day + 1;
   let nextSeason = state.season;
   let nextYear = state.year ?? 1;
+  let seasonChanged = false;
+
   if (nextDay > SEASON_LENGTH) {
     nextDay = 1;
+    seasonChanged = true;
     if (nextSeason === 'spring') {
       nextSeason = 'autumn';
     } else {
@@ -52,8 +54,14 @@ export function advanceCalendarDay(state) {
       nextYear += 1;
     }
   }
+
   state.day = nextDay;
   state.season = nextSeason;
   state.year = nextYear;
   state.weather = getDayWeather(nextSeason, nextDay);
+  if (seasonChanged) {
+    state.orders = createSeasonOrders(nextSeason);
+  } else {
+    expireOverdueOrders(state);
+  }
 }

@@ -14,11 +14,14 @@ export const FERTILITY = {
 
 export function waterSoilTile(plot) {
   const prev = plot.moisture;
+  const wasWilted = plot.wilted;
   if (plot.moisture < MOISTURE.SOAKED) {
     plot.moisture += 1;
   }
+  plot.wilted = false;
+  plot.dryStreak = 0;
   plot.wateredToday = true;
-  return { prev, next: plot.moisture, changed: plot.moisture !== prev };
+  return { prev, next: plot.moisture, wasWilted, changed: plot.moisture !== prev || wasWilted };
 }
 
 export function compostSoilTile(plot) {
@@ -30,48 +33,75 @@ export function compostSoilTile(plot) {
 }
 
 export function applyMorningWeather(plots, weather) {
-  if (weather !== 'RAIN') return 0;
-  let rainCount = 0;
-  for (const plot of plots) {
-    if (plot.moisture < MOISTURE.SOAKED) {
-      plot.moisture += 1;
+  if (weather === 'RAIN') {
+    for (const plot of plots) {
+      if (plot.moisture < MOISTURE.SOAKED) {
+        plot.moisture += 1;
+      }
+      plot.wilted = false;
+      plot.dryStreak = 0;
     }
-    rainCount++;
+    return plots.length;
   }
-  return rainCount;
+  if (weather === 'FROST') {
+    let chilled = 0;
+    for (const plot of plots) {
+      if (plot.cropId && plot.stage < 3 && plot.moisture === MOISTURE.DRY) {
+        const spec = getCropSpec(plot.cropId);
+        if (spec && !spec.frostHardy) {
+          plot.wilted = true;
+          chilled++;
+        }
+      }
+    }
+    return chilled;
+  }
+  return 0;
 }
 
-export function settleOvernightSoilAndGrowth(plots, nextWeather) {
+export function settleOvernightSoilAndGrowth(plots, currentWeather, nextWeather, hasClayOlla = false) {
   let growthTicks = 0;
   let carriedWetPlots = 0;
   let richSoilPlots = 0;
 
   for (const plot of plots) {
     const hadWater = plot.moisture > MOISTURE.DRY;
-    if (plot.cropId && hadWater && plot.stage < 3) {
+    if (plot.cropId && plot.stage < 3) {
       const spec = getCropSpec(plot.cropId);
       if (spec) {
-        plot.growthPoints += 1;
-        const targetStage = computeVisualStage(plot.growthPoints, spec.daysToMature);
-        if (targetStage > plot.stage) {
-          plot.stage = targetStage;
+        if (hadWater) {
+          plot.growthPoints += 1;
+          plot.wilted = false;
+          plot.dryStreak = 0;
+          const targetStage = computeVisualStage(plot.growthPoints, spec.daysToMature);
+          if (targetStage > plot.stage) {
+            plot.stage = targetStage;
+          }
+          growthTicks++;
+        } else if (plot.wilted) {
+          // Left dry while already wilted: lost overnight
+          plot.cropId = null;
+          plot.stage = 0;
+          plot.growthPoints = 0;
+          plot.wilted = false;
+          plot.dryStreak = 0;
+        } else {
+          plot.dryStreak = (plot.dryStreak ?? 0) + 1;
+          plot.wilted = true;
         }
-        growthTicks++;
       }
     }
 
-    // Persistent water carryover: SOAKED carries into next day as DAMP; DAMP dries to DRY.
+    // Persistent moisture carryover (Clay Olla halves overnight drying)
     if (plot.moisture === MOISTURE.SOAKED) {
       plot.moisture = MOISTURE.DAMP;
-    } else {
-      plot.moisture = MOISTURE.DRY;
+    } else if (plot.moisture === MOISTURE.DAMP) {
+      plot.moisture = hasClayOlla && currentWeather !== 'SUN' ? MOISTURE.DAMP : MOISTURE.DRY;
     }
     plot.wateredToday = false;
   }
 
-  if (nextWeather === 'RAIN') {
-    applyMorningWeather(plots, nextWeather);
-  }
+  applyMorningWeather(plots, nextWeather);
 
   for (const plot of plots) {
     if (plot.moisture > MOISTURE.DRY) carriedWetPlots++;
@@ -85,15 +115,24 @@ export function computeVisualStage(growthPoints, daysToMature) {
   if (growthPoints <= 0) return 0;
   if (growthPoints >= daysToMature) return 3;
   const ratio = growthPoints / daysToMature;
-  if (ratio >= 0.5) return 2;
+  if (ratio >= 0.45) return 2;
   return 1;
 }
 
+export function getDaysRemaining(plot) {
+  if (!plot.cropId || plot.stage >= 3) return 0;
+  const spec = getCropSpec(plot.cropId);
+  if (!spec) return 0;
+  return Math.max(1, spec.daysToMature - Math.floor(plot.growthPoints));
+}
+
 export function settleCropHarvestSoil(plot, spec) {
-  if (spec.family === 'legume') {
-    plot.fertility = Math.min(FERTILITY.RICH, plot.fertility + 1);
-  } else if (plot.lastFamily === spec.family && plot.fertility > FERTILITY.DEPLETED) {
-    plot.fertility -= 1;
+  if (spec.family === 'flower' || spec.family === 'bulb') {
+    if (plot.lastFamily === spec.family && plot.fertility > FERTILITY.DEPLETED) {
+      plot.fertility -= 1;
+    }
+  } else if (spec.family === 'root') {
+    plot.fertility = Math.max(FERTILITY.BALANCED, plot.fertility);
   }
   plot.lastFamily = spec.family;
 }

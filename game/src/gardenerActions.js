@@ -1,27 +1,48 @@
 import { getCropSpec } from './cropCatalog.js';
-import { getPlotRect, WELL_RECT } from './gardenLayout.js';
+import { getPlotRect, RAIN_BARREL_RECT, WELL_RECT } from './gardenLayout.js';
+import { hasUpgrade } from './gardenUpgrades.js';
 import { addFloatingCallout, setGardenerTargetPlot, spawnParticles } from './gameState.js';
 import { buyCompostBag, buySeedPacket, getEffectiveSellPrice, recordHarvest } from './inventoryLedger.js';
 import { compostSoilTile, FERTILITY, MOISTURE, settleCropHarvestSoil, waterSoilTile } from './soilCarryover.js';
 
 export function selectTool(state, toolId) {
   state.activeTool = toolId;
+  state.gardener.pose =
+    toolId === 'water' ? 'pouring' : toolId === 'harvest' ? 'harvesting' : 'idle';
 }
 
 export function selectSeed(state, cropId) {
   state.selectedSeed = cropId;
   state.activeTool = 'seed';
+  state.gardener.pose = 'planting';
 }
 
-export function refillWateringCan(state, audio) {
-  state.inventory.water = state.inventory.maxWater;
+export function refillWateringCan(state, audio, fromBarrel = false) {
+  const needed = state.inventory.maxWater - state.inventory.water;
+  if (fromBarrel) {
+    if (state.inventory.rainBarrel <= 0) {
+      addFloatingCallout(state, 'BARREL EMPTY!', RAIN_BARREL_RECT.x - 40, RAIN_BARREL_RECT.y + 16, 'teal', 1.5);
+      return false;
+    }
+    const draw = Math.min(Math.max(1, needed), state.inventory.rainBarrel);
+    state.inventory.rainBarrel -= draw;
+    state.inventory.water = Math.min(state.inventory.maxWater, state.inventory.water + draw);
+    state.gardener.targetX = RAIN_BARREL_RECT.x - 32;
+    state.gardener.targetY = RAIN_BARREL_RECT.y + 62;
+    state.gardener.facing = 1;
+    addFloatingCallout(state, `BARREL -> ${state.inventory.water}/${state.inventory.maxWater}`, RAIN_BARREL_RECT.x - 56, RAIN_BARREL_RECT.y + 12, 'teal');
+  } else {
+    state.inventory.water = state.inventory.maxWater;
+    state.gardener.targetX = WELL_RECT.x - 32;
+    state.gardener.targetY = WELL_RECT.y + 66;
+    state.gardener.facing = 1;
+    addFloatingCallout(state, `CAN REFILLED ${state.inventory.maxWater}/${state.inventory.maxWater}`, WELL_RECT.x - 62, WELL_RECT.y + 12, 'teal');
+  }
   state.activeTool = 'water';
-  state.gardener.targetX = WELL_RECT.x + WELL_RECT.w + 26;
-  state.gardener.targetY = WELL_RECT.y + WELL_RECT.h * 0.65;
-  state.gardener.facing = -1;
-  spawnParticles(state, WELL_RECT.x + WELL_RECT.w * 0.5, WELL_RECT.y + 42, 'water', 14);
-  addFloatingCallout(state, 'CAN REFILLED 8/8', WELL_RECT.x + 122, WELL_RECT.y + 18, 'teal');
+  state.gardener.pose = 'pouring';
+  spawnParticles(state, WELL_RECT.x + 36, WELL_RECT.y + 42, 'water', 14);
   if (audio) audio.playSplash();
+  return true;
 }
 
 export function executePlotAction(state, plotIndex, audio) {
@@ -43,10 +64,7 @@ export function executePlotAction(state, plotIndex, audio) {
     return compostPlot(state, plot, cx, cy, audio);
   }
   if (state.activeTool === 'harvest') {
-    if (plot.cropId && plot.stage >= 3) {
-      return harvestMaturePlot(state, plot, cx, cy, audio);
-    }
-    return false;
+    return plot.cropId && plot.stage >= 3 ? harvestMaturePlot(state, plot, cx, cy, audio) : false;
   }
   if (state.activeTool === 'seed') {
     return plantSeedOnPlot(state, plot, cx, cy, audio);
@@ -67,6 +85,10 @@ export function plantSeedOnPlot(state, plot, cx, cy, audio) {
   plot.cropId = cropId;
   plot.stage = 0;
   plot.growthPoints = 0;
+  plot.wilted = false;
+  plot.dryStreak = 0;
+  state.gardener.pose = 'planting';
+  state.gardener.pourTimer = 0.45;
   state.gardener.actionBob = 0.25;
   spawnParticles(state, cx, cy, 'soil', 10);
   if (audio) audio.playPlant();
@@ -76,14 +98,25 @@ export function plantSeedOnPlot(state, plot, cx, cy, audio) {
 export function waterPlotWithCan(state, plot, cx, cy, audio) {
   if (state.inventory.water <= 0) {
     addFloatingCallout(state, 'REFILL AT WELL!', cx, cy - 30, 'teal', 1.6);
+    state.gardener.pose = 'alert';
     return false;
   }
   state.inventory.water -= 1;
   const res = waterSoilTile(plot);
+  state.gardener.pose = 'pouring';
   state.gardener.pourTimer = 0.65;
   spawnParticles(state, cx, cy, 'water', 16);
-  if (res.next === MOISTURE.SOAKED) {
-    addFloatingCallout(state, `SPLASH! CARRIES TO DAY ${state.day + 1}`, cx, cy - 34, 'teal', 2.0);
+
+  // Big Copper Can splash radius waters right-adjacent tile in same bed
+  if (hasUpgrade(state, 'big_can') && (plot.index % 3) < 2) {
+    const neighbor = state.plots[plot.index + 1];
+    if (neighbor) waterSoilTile(neighbor);
+  }
+
+  if (res.wasWilted) {
+    addFloatingCallout(state, 'REVIVED!', cx, cy - 34, 'teal', 1.9);
+  } else if (res.next === MOISTURE.SOAKED) {
+    addFloatingCallout(state, `SPLASH! CARRIES TO D${state.day + 1}`, cx, cy - 34, 'teal', 2.0);
   } else {
     addFloatingCallout(state, 'WATERED!', cx, cy - 30, 'teal', 1.2);
   }
@@ -101,9 +134,13 @@ export function compostPlot(state, plot, cx, cy, audio) {
   }
   state.inventory.compost -= 1;
   compostSoilTile(plot);
+  if (hasUpgrade(state, 'rich_compost') && (plot.index % 3) < 2) {
+    const neighbor = state.plots[plot.index + 1];
+    if (neighbor) compostSoilTile(neighbor);
+  }
   state.gardener.actionBob = 0.3;
   spawnParticles(state, cx, cy, 'compost', 12);
-  addFloatingCallout(state, 'SOIL ★★★ RICH!', cx, cy - 32, 'gold', 1.8);
+  addFloatingCallout(state, 'SOIL ★★★ 2x!', cx, cy - 32, 'gold', 1.8);
   if (audio) audio.playPlant();
   return true;
 }
@@ -119,6 +156,7 @@ export function harvestMaturePlot(state, plot, cx, cy, audio) {
   const marketValue = yieldUnits * getEffectiveSellPrice(spec.id, state.season, state.day, state.weather);
   state.dailyHarvestedCount += yieldUnits;
   state.totalHarvested += yieldUnits;
+  state.gardener.pose = 'harvesting';
   state.gardener.actionBob = 0.35;
   settleCropHarvestSoil(plot, spec);
 
@@ -130,6 +168,8 @@ export function harvestMaturePlot(state, plot, cx, cy, audio) {
     plot.stage = 0;
     plot.growthPoints = 0;
   }
+  plot.wilted = false;
+  plot.dryStreak = 0;
   spawnParticles(state, cx, cy, 'harvest', 16);
   addFloatingCallout(state, `HARVEST +${marketValue}g!`, cx, cy - 36, 'gold', 2.0);
   if (audio) audio.playHarvest();

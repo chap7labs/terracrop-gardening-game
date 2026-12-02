@@ -1,11 +1,11 @@
 import {
-  CANVAS_W,
   DAYEND_CARD_RECT,
   DAYEND_CTA_RECT,
   TITLE_CTA_RECT,
 } from './gardenLayout.js';
 import { HUD_PARCHMENT_THEME } from './palette.js';
 import { renderCropIcon } from './renderCropStages.js';
+import { getWeatherEffectSummary } from './weather.js';
 
 export function renderGardenOverlays(ctx, state) {
   drawParticles(ctx, state);
@@ -39,10 +39,10 @@ function drawParticles(ctx, state) {
 }
 
 function drawTitleBanner(ctx) {
-  // Sleek promenade ribbon positioned between Bed I/II and Bed III/IV with zero crop obstruction
-  const w = 592;
+  // Compact promenade ribbon centered cleanly between upper & lower beds (zero bed obstruction)
+  const w = 594;
   const h = 48;
-  const x = (CANVAS_W - w) * 0.5;
+  const x = 394;
   const y = 310;
 
   ctx.save();
@@ -62,13 +62,12 @@ function drawTitleBanner(ctx) {
   ctx.fillStyle = HUD_PARCHMENT_THEME.ink;
   ctx.font = 'bold 21px Georgia, serif';
   ctx.textAlign = 'left';
-  ctx.fillText('TERRACROP', x + 18, y + 31);
+  ctx.fillText('TERRACROP', x + 16, y + 31);
 
   ctx.fillStyle = HUD_PARCHMENT_THEME.muted;
-  ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
-  ctx.fillText('· DAY 01 PLANTING', x + 162, y + 30);
+  ctx.font = 'bold 11.5px "Trebuchet MS", sans-serif';
+  ctx.fillText('· ORDERS · WEATHER · SOIL', x + 160, y + 30);
 
-  // CTA button inside right side of ribbon
   ctx.fillStyle = HUD_PARCHMENT_THEME.leaf;
   ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
   ctx.lineWidth = 2;
@@ -78,19 +77,17 @@ function drawTitleBanner(ctx) {
   ctx.stroke();
 
   ctx.fillStyle = '#FFFFFF';
-  ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
+  ctx.font = 'bold 12.5px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('[SPACE / CLICK] START', TITLE_CTA_RECT.x + TITLE_CTA_RECT.w * 0.5, TITLE_CTA_RECT.y + 23);
+  ctx.fillText('[SPACE / CLICK] START', TITLE_CTA_RECT.x + TITLE_CTA_RECT.w * 0.5, TITLE_CTA_RECT.y + 22.5);
   ctx.restore();
 }
 
 function drawDayEndAlmanac(ctx, summary) {
   ctx.save();
-  // Floating carryover badges placed cleanly in the widened stone promenade between Bed I and Bed III
-  drawLeftGardenBadge(ctx, 152, 318, `MOISTURE -> DAY ${String(summary.nextDay).padStart(2, '0')}`, '#DCF1F4', 216);
-  drawLeftGardenBadge(ctx, 380, 318, 'GROWTH +1 STAGE', '#E5F2DB', 190);
+  drawLeftGardenBadge(ctx, 260, 318, `MOISTURE -> D${String(summary.nextDay).padStart(2, '0')}`, '#DCF1F4', 184);
+  drawLeftGardenBadge(ctx, 456, 318, `D${String(summary.nextDay).padStart(2, '0')}: ${summary.nextWeather}`, '#F9E6B8', 184);
 
-  // Right-hand Almanac Card
   const c = DAYEND_CARD_RECT;
   ctx.fillStyle = 'rgba(20, 24, 20, 0.28)';
   ctx.beginPath();
@@ -110,52 +107,61 @@ function drawDayEndAlmanac(ctx, summary) {
   const seasonLabel = summary.completedSeason.toUpperCase();
 
   ctx.fillStyle = HUD_PARCHMENT_THEME.muted;
-  ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
+  ctx.font = 'bold 12.5px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(`${seasonLabel} ALMANAC LEDGER`, c.x + c.w * 0.5, c.y + 34);
+  ctx.fillText(`${seasonLabel} ALMANAC & MARKET LEDGER`, c.x + c.w * 0.5, c.y + 32);
 
   ctx.fillStyle = HUD_PARCHMENT_THEME.ink;
-  ctx.font = 'bold 30px Georgia, serif';
-  ctx.fillText(`DAY ${dayStr} COMPLETE`, c.x + c.w * 0.5, c.y + 70);
+  ctx.font = 'bold 29px Georgia, serif';
+  ctx.fillText(`DAY ${dayStr} COMPLETE`, c.x + c.w * 0.5, c.y + 66);
 
-  // Large KPI boxes
-  drawStatCard(ctx, c.x + 30, c.y + 94, 246, 94, '#F9E6B8', 'HARVESTED TODAY', `+${summary.earnedToday}g`);
-  drawStatCard(ctx, c.x + 296, c.y + 94, 246, 94, '#E5F2DB', 'CROPS GROWING', `${summary.growingPlotCount} PLOTS`);
+  drawStatCard(ctx, c.x + 28, c.y + 88, 162, 92, '#F9E6B8', 'HARVEST & ORDERS', `+${summary.earnedToday}g`);
+  drawStatCard(ctx, c.x + 200, c.y + 88, 162, 92, '#E5F2DB', 'ORDERS FILLED', `${summary.ordersFilledToday} DONE`);
+  drawStatCard(ctx, c.x + 372, c.y + 88, 162, 92, '#FAF0D2', 'GROWING BEDS', `${summary.growingPlotCount} PLOTS`);
 
   // Soil & Water Carryover Card
   ctx.fillStyle = '#DCF1F4';
   ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
   ctx.lineWidth = 1.8;
   ctx.beginPath();
-  ctx.roundRect(c.x + 30, c.y + 208, 512, 108, 12);
+  ctx.roundRect(c.x + 28, c.y + 198, 506, 108, 12);
   ctx.fill();
   ctx.stroke();
 
   ctx.fillStyle = HUD_PARCHMENT_THEME.ink;
-  ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
-  ctx.fillText('SOIL & WATER CARRIED OVERNIGHT', c.x + c.w * 0.5, c.y + 236);
-  ctx.font = 'bold 24px "Trebuchet MS", sans-serif';
-  ctx.fillText(`${summary.wetCarryCount} WET PLOTS  ·  ${summary.richSoilCount} RICH ★★★`, c.x + c.w * 0.5, c.y + 278);
+  ctx.font = 'bold 12.5px "Trebuchet MS", sans-serif';
+  ctx.fillText(`SOIL & MOISTURE CARRIED TO DAY ${nextStr}`, c.x + c.w * 0.5, c.y + 226);
+  ctx.font = 'bold 23px "Trebuchet MS", sans-serif';
+  ctx.fillText(`${summary.wetCarryCount} WET PLOTS  ·  ${summary.richSoilCount} RICH ★★★`, c.x + c.w * 0.5, c.y + 264);
+  ctx.fillStyle = summary.wiltedRiskCount > 0 ? '#B5381D' : HUD_PARCHMENT_THEME.leaf;
+  ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
+  ctx.fillText(
+    summary.wiltedRiskCount > 0
+      ? `${summary.wiltedRiskCount} DRY PLOT AT WILT RISK (RAIN SAVES IT!)`
+      : 'ZERO DRY CROPS AT WILT RISK',
+    c.x + c.w * 0.5,
+    c.y + 290,
+  );
 
-  // Market & Weather Preview
+  // Tomorrow Weather & Market Preview
   ctx.fillStyle = HUD_PARCHMENT_THEME.card;
   ctx.beginPath();
-  ctx.roundRect(c.x + 30, c.y + 334, 512, 84, 12);
+  ctx.roundRect(c.x + 28, c.y + 324, 506, 98, 12);
   ctx.fill();
   ctx.stroke();
 
-  renderCropIcon(ctx, summary.featuredCropId, c.x + 76, c.y + 374, 0.72);
+  renderCropIcon(ctx, summary.featuredCropId, c.x + 74, c.y + 372, 0.72);
   ctx.fillStyle = HUD_PARCHMENT_THEME.ink;
-  ctx.font = 'bold 15px "Trebuchet MS", sans-serif';
+  ctx.font = 'bold 14px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'left';
-  const marketText =
-    summary.daysUntilMarket === 0
-      ? `TODAY IS MARKET: 2x ${summary.featuredCropName.toUpperCase()}!`
-      : `NEXT MARKET: 2x ${summary.featuredCropName.toUpperCase()} IN ${summary.daysUntilMarket} DAYS`;
-  ctx.fillText(marketText, c.x + 114, c.y + 368);
+  ctx.fillText(`TOMORROW D${nextStr} ${summary.nextWeather}: ${getWeatherEffectSummary(summary.nextWeather)}`, c.x + 112, c.y + 358);
   ctx.fillStyle = HUD_PARCHMENT_THEME.muted;
   ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
-  ctx.fillText(`DAY ${nextStr} FORECAST: ${summary.nextWeather}`, c.x + 114, c.y + 396);
+  const mktTxt =
+    summary.daysUntilMarket === 0
+      ? `DAY 12 MARKET: 2x ${summary.featuredCropName.toUpperCase()} TODAY!`
+      : `DAY 12 MARKET: 2x ${summary.featuredCropName.toUpperCase()} IN ${summary.daysUntilMarket} DAYS`;
+  ctx.fillText(mktTxt, c.x + 112, c.y + 388);
 
   // Oversized Wake CTA
   ctx.fillStyle = HUD_PARCHMENT_THEME.leaf;
@@ -169,11 +175,11 @@ function drawDayEndAlmanac(ctx, summary) {
   ctx.fillStyle = '#FFFFFF';
   ctx.font = 'bold 17px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(`[SPACE / CLICK] WAKE TO DAY ${nextStr}`, DAYEND_CTA_RECT.x + DAYEND_CTA_RECT.w * 0.5, DAYEND_CTA_RECT.y + 32);
+  ctx.fillText(`[SPACE / CLICK] WAKE DAY ${nextStr}`, DAYEND_CTA_RECT.x + DAYEND_CTA_RECT.w * 0.5, DAYEND_CTA_RECT.y + 31);
   ctx.restore();
 }
 
-function drawLeftGardenBadge(ctx, x, y, label, fill, w = 220) {
+function drawLeftGardenBadge(ctx, x, y, label, fill, w = 194) {
   ctx.fillStyle = fill;
   ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
   ctx.lineWidth = 2;
@@ -182,9 +188,9 @@ function drawLeftGardenBadge(ctx, x, y, label, fill, w = 220) {
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = HUD_PARCHMENT_THEME.ink;
-  ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
+  ctx.font = 'bold 12.5px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(label, x + w * 0.5, y + 21);
+  ctx.fillText(label, x + w * 0.5, y + 20.5);
 }
 
 function drawStatCard(ctx, x, y, w, h, fill, title, value) {
@@ -192,14 +198,14 @@ function drawStatCard(ctx, x, y, w, h, fill, title, value) {
   ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
   ctx.lineWidth = 1.8;
   ctx.beginPath();
-  ctx.roundRect(x, y, w, h, 12);
+  ctx.roundRect(x, y, w, h, 11);
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = HUD_PARCHMENT_THEME.muted;
-  ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
+  ctx.font = 'bold 10.5px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(title, x + w * 0.5, y + 28);
+  ctx.fillText(title, x + w * 0.5, y + 26);
   ctx.fillStyle = HUD_PARCHMENT_THEME.ink;
-  ctx.font = 'bold 28px "Trebuchet MS", sans-serif';
-  ctx.fillText(value, x + w * 0.5, y + 68);
+  ctx.font = 'bold 24px "Trebuchet MS", sans-serif';
+  ctx.fillText(value, x + w * 0.5, y + 66);
 }

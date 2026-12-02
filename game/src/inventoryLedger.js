@@ -3,24 +3,26 @@ import { getFeaturedMarketCrop, isMarketDay } from './seasonCalendar.js';
 
 export function createInitialInventory() {
   return {
-    coins: 95,
+    coins: 120,
     water: 8,
     maxWater: 8,
+    rainBarrel: 10,
+    maxRainBarrel: 12,
     compost: 4,
     compostCost: 14,
     seeds: {
       sun_radish: 6,
-      bluebell_pea: 4,
+      azure_tulip: 4,
       saffron_crocus: 2,
-      amber_squash: 2,
       frost_berry: 2,
+      amber_pumpkin: 2,
     },
     harvest: {
       sun_radish: 0,
-      bluebell_pea: 0,
+      azure_tulip: 0,
       saffron_crocus: 0,
-      amber_squash: 0,
       frost_berry: 0,
+      amber_pumpkin: 0,
     },
   };
 }

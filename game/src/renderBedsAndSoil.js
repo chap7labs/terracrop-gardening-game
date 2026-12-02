@@ -1,9 +1,11 @@
 import { BED_DEFS, getBedOuterRect, getPlotRect } from './gardenLayout.js';
+import { hasUpgrade } from './gardenUpgrades.js';
 import { HUD_PARCHMENT_THEME } from './palette.js';
 import { renderPlotCrop } from './renderCropStages.js';
-import { FERTILITY, MOISTURE } from './soilCarryover.js';
+import { FERTILITY, getDaysRemaining, MOISTURE } from './soilCarryover.js';
 
 export function renderRaisedBeds(ctx, state, palette, time) {
+  const showOlla = hasUpgrade(state, 'clay_olla');
   for (const bed of BED_DEFS) {
     drawRaisedBedFrame(ctx, bed, palette);
   }
@@ -13,40 +15,42 @@ export function renderRaisedBeds(ctx, state, palette, time) {
     drawSoilTile(ctx, plot, rect, palette, state, i);
     if (plot.cropId) {
       renderPlotCrop(ctx, plot, rect, time);
+      drawPlotStatusBadge(ctx, plot, rect);
+    }
+  }
+  if (showOlla) {
+    for (const bed of BED_DEFS) {
+      drawClayOllaPot(ctx, bed);
     }
   }
 }
 
 function drawRaisedBedFrame(ctx, bed, palette) {
   const outer = getBedOuterRect(bed);
-  // Ground shadow
   ctx.fillStyle = 'rgba(30, 36, 30, 0.18)';
   ctx.beginPath();
-  ctx.roundRect(outer.x + 6, outer.y + 10, outer.w, outer.h + 6, 12);
+  ctx.roundRect(outer.x + 5, outer.y + 9, outer.w, outer.h + 6, 12);
   ctx.fill();
 
-  // Extruded cedar side wall
   ctx.fillStyle = palette.cedarSide;
   ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
   ctx.lineWidth = 2.4;
   ctx.beginPath();
-  ctx.roundRect(outer.x, outer.y + 8, outer.w, outer.h, 11);
+  ctx.roundRect(outer.x, outer.y + 7, outer.w, outer.h, 11);
   ctx.fill();
   ctx.stroke();
 
-  // Sunlit cedar top frame
   ctx.fillStyle = palette.cedarTop;
   ctx.beginPath();
   ctx.roundRect(outer.x, outer.y, outer.w, outer.h - 2, 11);
   ctx.fill();
   ctx.stroke();
 
-  // Terracotta corner caps
   const corners = [
     [outer.x - 2, outer.y - 2],
     [outer.x + outer.w - 14, outer.y - 2],
-    [outer.x - 2, outer.y + outer.h - 16],
-    [outer.x + outer.w - 14, outer.y + outer.h - 16],
+    [outer.x - 2, outer.y + outer.h - 15],
+    [outer.x + outer.w - 14, outer.y + outer.h - 15],
   ];
   ctx.fillStyle = palette.terracottaRim;
   for (const [cx, cy] of corners) {
@@ -56,17 +60,40 @@ function drawRaisedBedFrame(ctx, bed, palette) {
     ctx.stroke();
   }
 
-  // Bed stake tag
   ctx.fillStyle = HUD_PARCHMENT_THEME.bg;
   ctx.beginPath();
-  ctx.roundRect(outer.x + 18, outer.y - 10, 62, 18, 5);
+  ctx.roundRect(outer.x + 16, outer.y - 10, 58, 17, 5);
   ctx.fill();
-  ctx.lineWidth = 1.6;
+  ctx.lineWidth = 1.5;
   ctx.stroke();
   ctx.fillStyle = HUD_PARCHMENT_THEME.ink;
-  ctx.font = 'bold 11px "Trebuchet MS", sans-serif';
+  ctx.font = 'bold 10.5px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(bed.label, outer.x + 49, outer.y + 3);
+  ctx.fillText(bed.label, outer.x + 45, outer.y + 2);
+}
+
+function drawClayOllaPot(ctx, bed) {
+  const cx = bed.x + bed.pad + bed.plotW + bed.gap * 0.5;
+  const cy = bed.y + bed.pad + bed.plotH + bed.gap * 0.5;
+
+  ctx.fillStyle = 'rgba(43, 140, 150, 0.25)';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 16, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#C9633F';
+  ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = HUD_PARCHMENT_THEME.tealLight;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
 }
 
 function drawSoilTile(ctx, plot, rect, palette, state, index) {
@@ -78,45 +105,40 @@ function drawSoilTile(ctx, plot, rect, palette, state, index) {
         : palette.drySoil;
 
   ctx.fillStyle = soilColor;
-  ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
-  ctx.lineWidth = 1.8;
+  ctx.strokeStyle = plot.wilted || (plot.cropId && plot.stage < 3 && plot.moisture === MOISTURE.DRY)
+    ? '#A3321D'
+    : HUD_PARCHMENT_THEME.ink;
+  ctx.lineWidth = plot.wilted ? 2.4 : 1.8;
   ctx.beginPath();
   ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 8);
   ctx.fill();
   ctx.stroke();
 
-  // Subtle furrow texture lines
   ctx.strokeStyle =
-    plot.moisture === MOISTURE.DRY ? 'rgba(92, 60, 32, 0.28)' : 'rgba(255, 240, 210, 0.14)';
-  ctx.lineWidth = 1.4;
+    plot.moisture === MOISTURE.DRY ? 'rgba(92, 60, 32, 0.34)' : 'rgba(255, 240, 210, 0.14)';
+  ctx.lineWidth = 1.3;
   for (let row = 0; row < 3; row++) {
-    const ly = rect.y + 24 + row * 24;
+    const ly = rect.y + 22 + row * 22;
     ctx.beginPath();
     ctx.moveTo(rect.x + 12, ly);
     ctx.lineTo(rect.x + rect.w - 12, ly);
     ctx.stroke();
   }
 
-  // Rich compost golden humus flecks
   if (plot.fertility === FERTILITY.RICH) {
     ctx.fillStyle = '#F5C445';
-    const pts = [
-      [18, 18], [94, 24], [32, 74], [88, 72], [58, 42],
-    ];
-    for (const [dx, dy] of pts) {
+    for (const [dx, dy] of [[18, 16], [92, 22], [30, 68], [86, 66], [58, 38]]) {
       ctx.beginPath();
       ctx.arc(rect.x + dx, rect.y + dy, 2.2, 0, Math.PI * 2);
       ctx.fill();
     }
-    drawRichBadge(ctx, rect.x + 7, rect.y + rect.h - 19);
+    drawRichBadge(ctx, rect.x + 6, rect.y + rect.h - 19);
   }
 
-  // Water moisture droplets in top-right corner
   if (plot.moisture >= MOISTURE.DAMP) {
-    drawMoistureDrops(ctx, rect.x + rect.w - 14, rect.y + 14, plot.moisture === MOISTURE.SOAKED ? 2 : 1);
+    drawMoistureDrops(ctx, rect.x + rect.w - 13, rect.y + 13, plot.moisture === MOISTURE.SOAKED ? 2 : 1);
   }
 
-  // Highlight hovered or keyboard-active tile
   const isSelected = state.phase === 'playing' && (state.hoverPlot === index || state.cursorPlot === index);
   if (isSelected) {
     ctx.save();
@@ -130,6 +152,50 @@ function drawSoilTile(ctx, plot, rect, palette, state, index) {
   }
 }
 
+function drawPlotStatusBadge(ctx, plot, rect) {
+  let text = '';
+  let fill = HUD_PARCHMENT_THEME.bg;
+  let ink = HUD_PARCHMENT_THEME.ink;
+  let w = 32;
+
+  if (plot.wilted) {
+    text = 'WILT!';
+    fill = '#D9482B';
+    ink = '#FFFFFF';
+    w = 40;
+  } else if (plot.stage >= 3) {
+    text = 'RIPE!';
+    fill = HUD_PARCHMENT_THEME.goldBright;
+    ink = HUD_PARCHMENT_THEME.ink;
+    w = 40;
+  } else if (plot.moisture === MOISTURE.DRY) {
+    text = 'DRY!';
+    fill = '#F28B30';
+    ink = '#FFFFFF';
+    w = 38;
+  } else {
+    text = `${getDaysRemaining(plot)}D`;
+    fill = '#E5F2DB';
+    ink = HUD_PARCHMENT_THEME.ink;
+    w = 28;
+  }
+
+  const bx = rect.x + rect.w - w - 5;
+  const by = rect.y + rect.h - 19;
+  ctx.fillStyle = fill;
+  ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.roundRect(bx, by, w, 14, 4);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = ink;
+  ctx.font = 'bold 9.5px "Trebuchet MS", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(text, bx + w * 0.5, by + 10.5);
+}
+
 function drawMoistureDrops(ctx, x, y, count) {
   for (let i = 0; i < count; i++) {
     const dx = x - i * 13;
@@ -137,9 +203,9 @@ function drawMoistureDrops(ctx, x, y, count) {
     ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
     ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.moveTo(dx, y - 7);
-    ctx.quadraticCurveTo(dx + 6, y + 1, dx, y + 6);
-    ctx.quadraticCurveTo(dx - 6, y + 1, dx, y - 7);
+    ctx.moveTo(dx, y - 6);
+    ctx.quadraticCurveTo(dx + 5.5, y + 1, dx, y + 6);
+    ctx.quadraticCurveTo(dx - 5.5, y + 1, dx, y - 6);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();

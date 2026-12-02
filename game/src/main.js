@@ -1,14 +1,18 @@
+import { deliverAlmanacOrder } from './almanacOrders.js';
 import { createGardenAudio } from './audioGarden.js';
+import { beginEndOfDay, wakeToNextDay } from './dayTransition.js';
 import { CANVAS_H, CANVAS_W } from './gardenLayout.js';
-import { createInitialGardenState } from './gameState.js';
+import { executePlotAction, refillWateringCan, selectSeed, selectTool } from './gardenerActions.js';
+import { buyGardenUpgrade } from './gardenUpgrades.js';
+import { addFloatingCallout, createInitialGardenState } from './gameState.js';
 import { attachGardenInputs } from './inputController.js';
+import { sellAllHarvest } from './inventoryLedger.js';
 import { getCourtyardPalette } from './palette.js';
 import { renderRaisedBeds } from './renderBedsAndSoil.js';
 import { renderCourtyardScene } from './renderCourtyard.js';
 import { renderGardenerAndCallouts } from './renderGardener.js';
 import { renderGardenHud } from './renderHud.js';
 import { renderGardenOverlays } from './renderOverlays.js';
-import { applyShowcaseScene } from './showcase.js';
 
 export function bootTerracropGame() {
   const canvas = document.getElementById('garden-canvas');
@@ -21,12 +25,6 @@ export function bootTerracropGame() {
   const audio = createGardenAudio();
   attachGardenInputs(canvas, state, audio);
 
-  const params = new URLSearchParams(window.location.search);
-  const scene = params.get('scene');
-  if (scene) {
-    applyShowcaseScene(state, scene);
-  }
-
   let lastTime = performance.now();
   function frame(now) {
     const dt = Math.min(0.05, (now - lastTime) / 1000);
@@ -37,7 +35,21 @@ export function bootTerracropGame() {
   }
   requestAnimationFrame(frame);
 
-  window.__TERRACROP__ = { state, applyShowcaseScene };
+  window.TERRACROP = {
+    state,
+    actions: {
+      executePlotAction: (idx) => executePlotAction(state, idx, audio),
+      selectTool: (id) => selectTool(state, id),
+      selectSeed: (id) => selectSeed(state, id),
+      refillWateringCan: (fromBarrel = false) => refillWateringCan(state, audio, fromBarrel),
+      deliverAlmanacOrder: (id) => deliverAlmanacOrder(state, id, audio),
+      buyGardenUpgrade: (id) => buyGardenUpgrade(state, id, audio),
+      beginEndOfDay: () => beginEndOfDay(state, audio),
+      wakeToNextDay: () => wakeToNextDay(state, audio),
+      sellAllHarvest: () => sellAllHarvest(state),
+      addCallout: (text, x, y, tone) => addFloatingCallout(state, text, x, y, tone, 999),
+    },
+  };
   return state;
 }
 
