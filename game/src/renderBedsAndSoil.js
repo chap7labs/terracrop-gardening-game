@@ -299,10 +299,10 @@ function drawPlotStatusBadge(ctx, plot, rect, frostGuarded) {
   let w = 32;
 
   if (plot.wilted) {
-    text = 'WILT!';
+    text = 'THIRSTY';
     fill = '#D9482B';
     ink = '#FFFFFF';
-    w = 38;
+    w = 46;
   } else if (plot.stage >= 3) {
     text = 'RIPE!';
     fill = HUD_PARCHMENT_THEME.goldBright;

@@ -11,48 +11,7 @@ import {
 } from './gardenLayout.js';
 import { getTotalHarvestCount } from './inventoryLedger.js';
 import { HUD_PARCHMENT_THEME } from './palette.js';
-
-function roundBox(ctx, x, y, w, h, r, fill, stroke, lw = 1.8) {
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, r);
-  if (fill) {
-    ctx.fillStyle = fill;
-    ctx.fill();
-  }
-  if (stroke) {
-    ctx.strokeStyle = stroke;
-    ctx.lineWidth = lw;
-    ctx.stroke();
-  }
-}
-
-function disc(ctx, x, y, rad, fill, stroke = null, lw = 1.6) {
-  ctx.beginPath();
-  ctx.arc(x, y, rad, 0, Math.PI * 2);
-  if (fill) {
-    ctx.fillStyle = fill;
-    ctx.fill();
-  }
-  if (stroke) {
-    ctx.strokeStyle = stroke;
-    ctx.lineWidth = lw;
-    ctx.stroke();
-  }
-}
-
-function oval(ctx, x, y, rx, ry, fill, stroke = null, lw = 1.6) {
-  ctx.beginPath();
-  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
-  if (fill) {
-    ctx.fillStyle = fill;
-    ctx.fill();
-  }
-  if (stroke) {
-    ctx.strokeStyle = stroke;
-    ctx.lineWidth = lw;
-    ctx.stroke();
-  }
-}
+import { disc, oval, roundBox } from './renderPrimitives.js';
 
 export function renderCourtyardScene(ctx, state, palette, time) {
   ctx.save();
@@ -360,13 +319,25 @@ function drawSpringSunbeamsAndWildflowers(ctx, palette) {
 }
 
 function drawRainStreaksAndRipples(ctx, time) {
-  for (const [rx, ry] of [[586, 260], [586, 490], [290, 414], [890, 414], [1140, 350]]) {
-    oval(ctx, rx, ry, 24, 9, 'rgba(182, 238, 244, 0.16)');
-    const r = 8 + ((time * 14) % 8);
-    oval(ctx, rx, ry, r, r * 0.45, null, 'rgba(218, 248, 252, 0.78)', 1.6);
-    oval(ctx, rx, ry, r * 0.55, r * 0.24, null, 'rgba(218, 248, 252, 0.78)', 1.6);
+  // Sunlit emerald sun-shower rays
+  ctx.fillStyle = 'rgba(235, 255, 248, 0.14)';
+  for (const bx of [220, 560, 880]) {
+    ctx.beginPath();
+    ctx.moveTo(bx, 60);
+    ctx.lineTo(bx + 110, 60);
+    ctx.lineTo(bx - 55, 630);
+    ctx.lineTo(bx - 165, 630);
+    ctx.closePath();
+    ctx.fill();
   }
-  ctx.strokeStyle = 'rgba(224, 248, 255, 0.58)';
+
+  for (const [rx, ry] of [[586, 260], [586, 490], [290, 414], [890, 414], [1140, 350]]) {
+    oval(ctx, rx, ry, 28, 10, 'rgba(205, 248, 252, 0.22)');
+    const r = 8 + ((time * 14) % 8);
+    oval(ctx, rx, ry, r, r * 0.45, null, 'rgba(235, 252, 255, 0.85)', 1.6);
+    oval(ctx, rx, ry, r * 0.55, r * 0.24, null, 'rgba(235, 252, 255, 0.85)', 1.6);
+  }
+  ctx.strokeStyle = 'rgba(240, 252, 255, 0.65)';
   ctx.lineWidth = 1.8;
   for (let i = 0; i < 92; i++) {
     const rx = (i * 79 + 20) % CANVAS_W;

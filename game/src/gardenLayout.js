@@ -8,12 +8,13 @@ export const TOP_BAR_RECT = { x: 10, y: 6, w: 1260, h: 50 };
 export const END_DAY_BTN_RECT = { x: 1098, y: 12, w: 126, h: 38 };
 export const MUTE_BTN_RECT = { x: 1230, y: 12, w: 34, h: 38 };
 
-export const FLOATING_ORDER_RECT = { x: 14, y: 62, w: 222, h: 60 };
-export const ORDER_SHIP_BTN_RECT = { x: 158, y: 88, w: 68, h: 24 };
-export const ORDERS_TAB_RECT = { x: 14, y: 126, w: 108, h: 21 };
-export const UPGRADES_TAB_RECT = { x: 128, y: 126, w: 108, h: 21 };
-export const UPGRADES_STRIP_RECT = { x: 14, y: 151, w: 222, h: 26 };
-export const DRAWER_RECT = { x: 14, y: 184, w: 268, h: 316 };
+export const FLOATING_ORDER_RECT = { x: 14, y: 62, w: 222, h: 94 };
+export const ORDER_SHIP_BTN_RECT = { x: 160, y: 88, w: 66, h: 24 };
+export const UPGRADES_STRIP_RECT = { x: 18, y: 126, w: 142, h: 24 };
+export const ORDERS_TAB_RECT = { x: 164, y: 127, w: 30, h: 22 };
+export const UPGRADES_TAB_RECT = { x: 198, y: 127, w: 30, h: 22 };
+export const DRAWER_RECT = { x: 14, y: 162, w: 268, h: 316 };
+export const UPGRADES_DRAWER_RECT = { x: 644, y: 204, w: 618, h: 424 };
 
 export const GLASSHOUSE_RECT = { x: 938, y: 62, w: 324, h: 136 };
 export const GLASSHOUSE_PLOTS = [
@@ -30,8 +31,8 @@ export const BOTTOM_DOCK_RECT = { x: 10, y: 638, w: 1260, h: 76 };
 export const HARVEST_BASKET_RECT = { x: 1008, y: 646, w: 148, h: 60 };
 export const TITLE_BANNER_RECT = { x: 344, y: 150, w: 572, h: 42 };
 export const TITLE_CTA_RECT = { x: 726, y: 155, w: 182, h: 32 };
-export const DAYEND_CARD_RECT = { x: 684, y: 204, w: 578, h: 424 };
-export const DAYEND_CTA_RECT = { x: 710, y: 558, w: 526, h: 48 };
+export const DAYEND_CARD_RECT = { x: 632, y: 204, w: 630, h: 424 };
+export const DAYEND_CTA_RECT = { x: 656, y: 554, w: 582, h: 54 };
 
 export const BED_DEFS = [
   { id: 0, label: 'BED I', x: 48, y: 212, cols: 3, rows: 2, plotW: 132, plotH: 78, gap: 9, pad: 12 },
@@ -80,13 +81,13 @@ export function getDrawerOrderRowRects(orders) {
   }));
 }
 
-export function getDrawerUpgradeRowRects(upgradeOrder) {
+export function getUpgradeCardRects(upgradeOrder) {
   return upgradeOrder.map((id, idx) => ({
     id,
-    x: DRAWER_RECT.x + 12,
-    y: DRAWER_RECT.y + 40 + idx * 62,
-    w: DRAWER_RECT.w - 24,
-    h: 54,
+    x: UPGRADES_DRAWER_RECT.x + 22 + (idx % 2) * 296,
+    y: UPGRADES_DRAWER_RECT.y + 72 + Math.floor(idx / 2) * 124,
+    w: 278,
+    h: 112,
   }));
 }
 

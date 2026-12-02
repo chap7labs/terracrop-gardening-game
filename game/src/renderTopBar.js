@@ -20,7 +20,7 @@ export function renderTopBar(ctx, state) {
   ctx.save();
   drawTopRibbon(ctx, state);
   if (state.phase === 'playing' || state.phase === 'title') {
-    drawFloatingOrderAndUpgrades(ctx, state);
+    drawUnifiedOrderPlaque(ctx, state);
   }
   ctx.restore();
 }
@@ -86,22 +86,28 @@ function drawTopRibbon(ctx, state) {
     drawWeatherGlyph(ctx, cx + 16, 38, weather, isMarket);
   }
 
-  // Airy 3-Day Forecast Pills (no redundant outer wrapper)
+  // Unified Compact 3-Day Forecast Pill
+  drawPill(ctx, 604, 12, 386, 38, '#F7EFE0');
   const forecast = getNextThreeDaysForecast(state.season, state.day, SEASON_LENGTH);
   for (let i = 0; i < forecast.length; i++) {
     const f = forecast[i];
-    const fx = 604 + i * 130;
-    const badgeFill =
-      f.weather === 'RAIN' ? '#DCF1F4' : f.weather === 'FROST' ? '#E4ECFA' : '#FFF4CC';
-    drawPill(ctx, fx, 13, 124, 36, badgeFill);
-    drawWeatherGlyph(ctx, fx + 15, 31, f.weather, false);
+    const fx = 610 + i * 127;
+    if (i > 0) {
+      ctx.strokeStyle = '#C9B996';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(fx - 4, 18);
+      ctx.lineTo(fx - 4, 44);
+      ctx.stroke();
+    }
+    drawWeatherGlyph(ctx, fx + 12, 31, f.weather, false);
     ctx.fillStyle = ink;
-    ctx.font = 'bold 11px "Trebuchet MS", sans-serif';
+    ctx.font = 'bold 10.5px "Trebuchet MS", sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText(`D${f.day} ${f.weather}`, fx + 27, 27);
+    ctx.fillText(`D${f.day} ${f.weather}`, fx + 22, 27);
     ctx.fillStyle = f.weather === 'FROST' ? '#B5381D' : HUD_PARCHMENT_THEME.muted;
-    ctx.font = 'bold 9.5px "Trebuchet MS", sans-serif';
-    ctx.fillText(f.effect, fx + 27, 41);
+    ctx.font = 'bold 9px "Trebuchet MS", sans-serif';
+    ctx.fillText(f.effect, fx + 22, 41);
   }
 
   // Coin Purse
@@ -122,7 +128,7 @@ function drawTopRibbon(ctx, state) {
   drawMiniButton(ctx, MUTE_BTN_RECT, state.muted ? '🔇' : '🔊');
 }
 
-function drawFloatingOrderAndUpgrades(ctx, state) {
+function drawUnifiedOrderPlaque(ctx, state) {
   const r = FLOATING_ORDER_RECT;
   const ink = HUD_PARCHMENT_THEME.woodInk;
 
@@ -147,7 +153,7 @@ function drawFloatingOrderAndUpgrades(ctx, state) {
   ctx.textAlign = 'left';
   ctx.fillText('ALMANAC ORDER', r.x + 10, r.y + 15);
   ctx.textAlign = 'right';
-  ctx.fillText(`${doneCount}/${state.orders.length} DONE`, r.x + r.w - 10, r.y + 15);
+  ctx.fillText(`${doneCount}/${state.orders.length}`, r.x + r.w - 10, r.y + 15);
 
   if (order) {
     const spec = getCropSpec(order.cropId);
@@ -180,52 +186,53 @@ function drawFloatingOrderAndUpgrades(ctx, state) {
     ctx.fillText(label, b.x + b.w * 0.5, b.y + 15.5);
   }
 
-  drawTabPill(ctx, ORDERS_TAB_RECT, '[O] ORDERS', state.openDrawer === 'orders');
-  const ownedCount = Object.values(state.upgrades || {}).filter(Boolean).length;
-  drawTabPill(ctx, UPGRADES_TAB_RECT, `[U] SHOP ${ownedCount}/3`, state.openDrawer === 'upgrades');
-  drawVisibleUpgradesStrip(ctx, state);
-}
+  // Integrated Footer Divider + Compact Upgrades Strip & Corner Toggles
+  ctx.strokeStyle = '#D2C2A2';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(r.x + 8, r.y + 58);
+  ctx.lineTo(r.x + r.w - 8, r.y + 58);
+  ctx.stroke();
 
-function drawVisibleUpgradesStrip(ctx, state) {
-  const s = UPGRADES_STRIP_RECT;
-  const ink = HUD_PARCHMENT_THEME.woodInk;
   const items = [
     { id: 'big_can', label: 'CAN' },
     { id: 'clay_olla', label: 'OLLA' },
     { id: 'rich_compost', label: 'RICH' },
   ];
-  const pillW = 70;
+  const s = UPGRADES_STRIP_RECT;
   for (let i = 0; i < items.length; i++) {
     const owned = hasUpgrade(state, items[i].id);
-    const px = s.x + i * 76;
-    ctx.fillStyle = owned ? '#D5EFCA' : 'rgba(253, 248, 236, 0.92)';
-    ctx.strokeStyle = owned ? '#2E6F3A' : ink;
-    ctx.lineWidth = owned ? 1.8 : 1.4;
+    const px = s.x + i * 47;
+    ctx.fillStyle = owned ? '#D5EFCA' : HUD_PARCHMENT_THEME.card;
+    ctx.strokeStyle = owned ? '#2E6F3A' : '#B8A88A';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.roundRect(px, s.y, pillW, s.h, 6);
+    ctx.roundRect(px, s.y + 1, 44, 22, 5);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = owned ? '#1D5228' : HUD_PARCHMENT_THEME.muted;
-    ctx.font = 'bold 10.5px "Trebuchet MS", sans-serif';
+    ctx.font = 'bold 9.5px "Trebuchet MS", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(owned ? `✓ ${items[i].label}` : items[i].label, px + pillW * 0.5, s.y + 17);
+    ctx.fillText(owned ? `✓${items[i].label}` : items[i].label, px + 22, s.y + 15.5);
   }
+
+  drawMiniTab(ctx, ORDERS_TAB_RECT, '[O]', state.openDrawer === 'orders');
+  drawMiniTab(ctx, UPGRADES_TAB_RECT, '[U]', state.openDrawer === 'upgrades');
 }
 
-function drawTabPill(ctx, rect, label, active) {
-  ctx.fillStyle = active ? HUD_PARCHMENT_THEME.activeCard : 'rgba(253, 248, 236, 0.94)';
+function drawMiniTab(ctx, rect, label, active) {
+  ctx.fillStyle = active ? HUD_PARCHMENT_THEME.activeCard : HUD_PARCHMENT_THEME.card;
   ctx.strokeStyle = HUD_PARCHMENT_THEME.woodInk;
-  ctx.lineWidth = active ? 2 : 1.5;
+  ctx.lineWidth = active ? 1.8 : 1.3;
   ctx.beginPath();
-  ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 6);
+  ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 5);
   ctx.fill();
   ctx.stroke();
-
   ctx.fillStyle = HUD_PARCHMENT_THEME.woodInk;
-  ctx.font = 'bold 10px "Trebuchet MS", sans-serif';
+  ctx.font = 'bold 9.5px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(label, rect.x + rect.w * 0.5, rect.y + 14);
+  ctx.fillText(label, rect.x + rect.w * 0.5, rect.y + 14.5);
 }
 
 function drawDuskBellButton(ctx, rect) {

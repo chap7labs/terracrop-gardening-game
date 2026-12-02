@@ -9,10 +9,10 @@ import {
   DRAWER_RECT,
   END_DAY_BTN_RECT,
   getDrawerOrderRowRects,
-  getDrawerUpgradeRowRects,
   getSeedSlotRects,
   getSellAllBtnRect,
   getToolSlotRects,
+  getUpgradeCardRects,
   HARVEST_BASKET_RECT,
   hitTestPlot,
   MARKET_CRATE_RECT,
@@ -23,6 +23,7 @@ import {
   RAIN_BARREL_RECT,
   TITLE_CTA_RECT,
   TOTAL_PLOT_COUNT,
+  UPGRADES_DRAWER_RECT,
   UPGRADES_STRIP_RECT,
   UPGRADES_TAB_RECT,
   WELL_RECT,
@@ -108,8 +109,8 @@ function handlePointerClick(x, y, state, audio) {
     return;
   }
 
-  if (state.openDrawer === 'upgrades' && pointInRect(x, y, DRAWER_RECT)) {
-    for (const row of getDrawerUpgradeRowRects(UPGRADE_ORDER)) {
+  if (state.openDrawer === 'upgrades' && pointInRect(x, y, UPGRADES_DRAWER_RECT)) {
+    for (const row of getUpgradeCardRects(UPGRADE_ORDER)) {
       if (pointInRect(x, y, row)) {
         buyGardenUpgrade(state, row.id, audio);
         return;
