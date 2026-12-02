@@ -9,6 +9,8 @@ function drawGardener(ctx, state, time) {
   const g = state.gardener;
   const bob = Math.sin(time * 3.5) * 1.5 - g.actionBob * 8;
   const pose = g.pose || (state.activeTool === 'water' ? 'pouring' : 'idle');
+  const isRainSlicker = state.season === 'summer' || state.weather === 'RAIN';
+  const isWinterScarf = state.season === 'winter';
 
   ctx.save();
   ctx.translate(g.x, g.y + bob);
@@ -24,27 +26,39 @@ function drawGardener(ctx, state, time) {
   ctx.lineWidth = 2.2;
 
   // Boots
-  ctx.fillStyle = '#5E3D26';
+  ctx.fillStyle = isRainSlicker ? '#EAB308' : '#5E3D26';
   ctx.beginPath();
   ctx.roundRect(-12, 22, 10, 12, 3);
   ctx.roundRect(2, 22, 10, 12, 3);
   ctx.fill();
   ctx.stroke();
 
-  // Cream tunic + terracotta apron
-  ctx.fillStyle = '#F7EED8';
+  // Tunic / Rain Slicker + Apron
+  ctx.fillStyle = isRainSlicker ? '#1B7A6E' : '#F7EED8';
   ctx.beginPath();
   ctx.roundRect(-14, -4, 28, 28, 7);
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = HUD_PARCHMENT_THEME.terracotta;
+  ctx.fillStyle = isRainSlicker ? '#EAB308' : HUD_PARCHMENT_THEME.terracotta;
   ctx.beginPath();
   ctx.roundRect(-11, 2, 22, 21, 5);
   ctx.fill();
   ctx.stroke();
 
-  // Head & expressive face per pose
+  // Cozy crimson-and-gold scarf in Winter
+  if (isWinterScarf) {
+    ctx.fillStyle = '#C92A4F';
+    ctx.beginPath();
+    ctx.roundRect(-13, -5, 26, 8, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#F5B800';
+    ctx.fillRect(-10, -3, 5, 13);
+    ctx.strokeRect(-10, -3, 5, 13);
+  }
+
+  // Head & expression
   ctx.fillStyle = '#F4C9A1';
   ctx.beginPath();
   ctx.arc(0, -14, 13, 0, Math.PI * 2);
@@ -53,24 +67,32 @@ function drawGardener(ctx, state, time) {
 
   drawGardenerFace(ctx, pose);
 
-  // Straw sunhat + green ribbon
-  ctx.fillStyle = '#E6BD5A';
-  ctx.beginPath();
-  ctx.ellipse(0, -22, 23, 7, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
+  // Hat / Rain Hood
+  if (isRainSlicker) {
+    ctx.fillStyle = '#EAB308';
+    ctx.beginPath();
+    ctx.arc(-1, -17, 15, Math.PI * 0.85, Math.PI * 2.08);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = '#E6BD5A';
+    ctx.beginPath();
+    ctx.ellipse(0, -22, 23, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
 
-  ctx.beginPath();
-  ctx.arc(0, -24, 12, Math.PI, 0);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, -24, 12, Math.PI, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
 
-  ctx.fillStyle = HUD_PARCHMENT_THEME.leaf;
-  ctx.fillRect(-12, -25, 24, 4);
-  ctx.strokeRect(-12, -25, 24, 4);
+    ctx.fillStyle = HUD_PARCHMENT_THEME.leaf;
+    ctx.fillRect(-12, -25, 24, 4);
+    ctx.strokeRect(-12, -25, 24, 4);
+  }
 
-  // Alert exclamation badge if worried near dry/wilted bed
   if (pose === 'alert') {
     ctx.fillStyle = '#D9482B';
     ctx.beginPath();
@@ -90,7 +112,9 @@ function drawGardener(ctx, state, time) {
   ctx.fill();
   ctx.stroke();
 
-  if (pose === 'harvesting') {
+  if (isWinterScarf && pose === 'lantern') {
+    drawHeldBrassLantern(ctx);
+  } else if (pose === 'harvesting') {
     drawHeldHarvestBasket(ctx);
   } else if (pose === 'planting' || state.activeTool === 'seed') {
     drawHeldSeedPacket(ctx, g.pourTimer > 0, time);
@@ -121,6 +145,36 @@ function drawGardenerFace(ctx, pose) {
     ctx.arc(6, -11, 4, 0.15, Math.PI - 0.15);
   }
   ctx.stroke();
+}
+
+function drawHeldBrassLantern(ctx) {
+  ctx.save();
+  ctx.translate(28, 6);
+  const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, 46);
+  glow.addColorStop(0, 'rgba(255, 210, 96, 0.6)');
+  glow.addColorStop(1, 'rgba(255, 210, 96, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(0, 0, 46, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
+  ctx.lineWidth = 2;
+  ctx.fillStyle = '#F7C948';
+  ctx.beginPath();
+  ctx.roundRect(-8, -10, 16, 20, 4);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#4B3A2C';
+  ctx.beginPath();
+  ctx.moveTo(-11, -10);
+  ctx.lineTo(0, -18);
+  ctx.lineTo(11, -10);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawHeldWateringCan(ctx, isPouring, time) {
@@ -202,7 +256,6 @@ function drawHeldHarvestBasket(ctx) {
   ctx.arc(0, -6, 12, Math.PI, 0);
   ctx.stroke();
 
-  // Brimming produce inside basket
   ctx.fillStyle = '#E68E1E';
   ctx.beginPath();
   ctx.arc(-5, -4, 7, 0, Math.PI * 2);
@@ -219,7 +272,6 @@ function drawHeldHarvestBasket(ctx) {
   ctx.fill();
   ctx.stroke();
 
-  // Woven wicker basket
   ctx.fillStyle = '#C88D4C';
   ctx.beginPath();
   ctx.moveTo(-14, -2);

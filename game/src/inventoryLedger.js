@@ -69,6 +69,9 @@ export function sellHarvestCrop(state, cropId) {
   state.inventory.coins += earned;
   state.inventory.harvest[cropId] = 0;
   state.dailyEarned += earned;
+  if (state.seasonEarnings) {
+    state.seasonEarnings[state.season] = (state.seasonEarnings[state.season] ?? 0) + earned;
+  }
   return earned;
 }
 

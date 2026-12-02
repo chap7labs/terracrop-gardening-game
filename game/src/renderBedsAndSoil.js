@@ -1,3 +1,4 @@
+import { evaluateBedSynergies, isPlotFrostGuarded } from './companionSynergy.js';
 import { BED_DEFS, getBedOuterRect, getPlotRect } from './gardenLayout.js';
 import { hasUpgrade } from './gardenUpgrades.js';
 import { HUD_PARCHMENT_THEME } from './palette.js';
@@ -6,16 +7,23 @@ import { FERTILITY, getDaysRemaining, MOISTURE } from './soilCarryover.js';
 
 export function renderRaisedBeds(ctx, state, palette, time) {
   const showOlla = hasUpgrade(state, 'clay_olla');
-  for (const bed of BED_DEFS) {
-    drawRaisedBedFrame(ctx, bed, palette);
+  const bedSynergies = evaluateBedSynergies(state.plots);
+  const isWinter = state.season === 'winter';
+
+  for (let b = 0; b < BED_DEFS.length; b++) {
+    drawRaisedBedFrame(ctx, BED_DEFS[b], palette, bedSynergies[b] ?? []);
   }
   for (let i = 0; i < state.plots.length; i++) {
     const plot = state.plots[i];
     const rect = getPlotRect(i);
     drawSoilTile(ctx, plot, rect, palette, state, i);
     if (plot.cropId) {
+      const guarded = isWinter && isPlotFrostGuarded(state.plots, i);
       renderPlotCrop(ctx, plot, rect, time);
-      drawPlotStatusBadge(ctx, plot, rect);
+      if (guarded && plot.cropId !== 'frost_berry') {
+        drawFrostCloche(ctx, rect);
+      }
+      drawPlotStatusBadge(ctx, plot, rect, guarded);
     }
   }
   if (showOlla) {
@@ -25,7 +33,7 @@ export function renderRaisedBeds(ctx, state, palette, time) {
   }
 }
 
-function drawRaisedBedFrame(ctx, bed, palette) {
+function drawRaisedBedFrame(ctx, bed, palette, synergies) {
   const outer = getBedOuterRect(bed);
   ctx.fillStyle = 'rgba(30, 36, 30, 0.18)';
   ctx.beginPath();
@@ -46,6 +54,17 @@ function drawRaisedBedFrame(ctx, bed, palette) {
   ctx.fill();
   ctx.stroke();
 
+  // Frosted pale-blue rim dust in Winter
+  if (palette.frostTrim) {
+    ctx.strokeStyle = palette.frostTrim;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(outer.x + 4, outer.y + 3, outer.w - 8, 6, 4);
+    ctx.stroke();
+    ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
+    ctx.lineWidth = 2.2;
+  }
+
   const corners = [
     [outer.x - 2, outer.y - 2],
     [outer.x + outer.w - 14, outer.y - 2],
@@ -60,16 +79,47 @@ function drawRaisedBedFrame(ctx, bed, palette) {
     ctx.stroke();
   }
 
+  // Bed label + optional crisp Synergy Badge right on wooden rail (zero soil clutter)
   ctx.fillStyle = HUD_PARCHMENT_THEME.bg;
   ctx.beginPath();
-  ctx.roundRect(outer.x + 16, outer.y - 10, 58, 17, 5);
+  ctx.roundRect(outer.x + 16, outer.y - 10, 56, 17, 5);
   ctx.fill();
   ctx.lineWidth = 1.5;
   ctx.stroke();
   ctx.fillStyle = HUD_PARCHMENT_THEME.ink;
   ctx.font = 'bold 10.5px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(bed.label, outer.x + 45, outer.y + 2);
+  ctx.fillText(bed.label, outer.x + 44, outer.y + 2);
+
+  if (synergies.length > 0) {
+    const syn = synergies[0];
+    const pillFill =
+      syn.tone === 'frost' ? '#DCEBFF' : syn.tone === 'gold' ? '#FBE6A2' : '#D9F0CE';
+    ctx.font = 'bold 10px "Trebuchet MS", sans-serif';
+    const sw = ctx.measureText(syn.label).width + 16;
+    ctx.fillStyle = pillFill;
+    ctx.beginPath();
+    ctx.roundRect(outer.x + 78, outer.y - 10, sw, 17, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = HUD_PARCHMENT_THEME.ink;
+    ctx.fillText(syn.label, outer.x + 78 + sw * 0.5, outer.y + 2);
+  }
+}
+
+function drawFrostCloche(ctx, rect) {
+  const cx = rect.x + rect.w * 0.5;
+  const cy = rect.y + rect.h * 0.52;
+  ctx.save();
+  ctx.fillStyle = 'rgba(214, 236, 255, 0.24)';
+  ctx.strokeStyle = 'rgba(235, 246, 255, 0.85)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, 34, 26, 0, Math.PI, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawClayOllaPot(ctx, bed) {
@@ -105,9 +155,10 @@ function drawSoilTile(ctx, plot, rect, palette, state, index) {
         : palette.drySoil;
 
   ctx.fillStyle = soilColor;
-  ctx.strokeStyle = plot.wilted || (plot.cropId && plot.stage < 3 && plot.moisture === MOISTURE.DRY)
-    ? '#A3321D'
-    : HUD_PARCHMENT_THEME.ink;
+  ctx.strokeStyle =
+    plot.wilted || (plot.cropId && plot.stage < 3 && plot.moisture === MOISTURE.DRY)
+      ? '#A3321D'
+      : HUD_PARCHMENT_THEME.ink;
   ctx.lineWidth = plot.wilted ? 2.4 : 1.8;
   ctx.beginPath();
   ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 8);
@@ -152,7 +203,7 @@ function drawSoilTile(ctx, plot, rect, palette, state, index) {
   }
 }
 
-function drawPlotStatusBadge(ctx, plot, rect) {
+function drawPlotStatusBadge(ctx, plot, rect, frostGuarded) {
   let text = '';
   let fill = HUD_PARCHMENT_THEME.bg;
   let ink = HUD_PARCHMENT_THEME.ink;
@@ -168,6 +219,11 @@ function drawPlotStatusBadge(ctx, plot, rect) {
     fill = HUD_PARCHMENT_THEME.goldBright;
     ink = HUD_PARCHMENT_THEME.ink;
     w = 40;
+  } else if (frostGuarded) {
+    text = 'SAFE';
+    fill = '#DCEBFF';
+    ink = '#283B6B';
+    w = 36;
   } else if (plot.moisture === MOISTURE.DRY) {
     text = 'DRY!';
     fill = '#F28B30';

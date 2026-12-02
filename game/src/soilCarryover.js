@@ -1,3 +1,4 @@
+import { isPlotFrostGuarded } from './companionSynergy.js';
 import { getCropSpec } from './cropCatalog.js';
 
 export const MOISTURE = {
@@ -46,7 +47,7 @@ export function applyMorningWeather(plots, weather) {
   if (weather === 'FROST') {
     let chilled = 0;
     for (const plot of plots) {
-      if (plot.cropId && plot.stage < 3 && plot.moisture === MOISTURE.DRY) {
+      if (plot.cropId && plot.stage < 3 && plot.moisture === MOISTURE.DRY && !isPlotFrostGuarded(plots, plot.index)) {
         const spec = getCropSpec(plot.cropId);
         if (spec && !spec.frostHardy) {
           plot.wilted = true;

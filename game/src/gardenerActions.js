@@ -1,3 +1,4 @@
+import { getPlotSynergyBonus } from './companionSynergy.js';
 import { getCropSpec } from './cropCatalog.js';
 import { getPlotRect, RAIN_BARREL_RECT, WELL_RECT } from './gardenLayout.js';
 import { hasUpgrade } from './gardenUpgrades.js';
@@ -153,7 +154,18 @@ export function harvestMaturePlot(state, plot, cx, cy, audio) {
     yieldUnits = spec.richYieldMultiplier;
   }
   recordHarvest(state.inventory, spec.id, yieldUnits);
-  const marketValue = yieldUnits * getEffectiveSellPrice(spec.id, state.season, state.day, state.weather);
+  const syn = getPlotSynergyBonus(state.plots, plot.index);
+  const baseUnitVal = getEffectiveSellPrice(spec.id, state.season, state.day, state.weather);
+  const marketValue = Math.round(yieldUnits * baseUnitVal * syn.multiplier);
+  if (syn.multiplier > 1) {
+    const bonusCoins = Math.max(1, marketValue - yieldUnits * baseUnitVal);
+    state.inventory.coins += bonusCoins;
+    state.dailyEarned += bonusCoins;
+    if (state.seasonEarnings) {
+      state.seasonEarnings[state.season] = (state.seasonEarnings[state.season] ?? 0) + bonusCoins;
+    }
+    state.synergiesTriggered = (state.synergiesTriggered ?? 0) + 1;
+  }
   state.dailyHarvestedCount += yieldUnits;
   state.totalHarvested += yieldUnits;
   state.gardener.pose = 'harvesting';
@@ -171,7 +183,8 @@ export function harvestMaturePlot(state, plot, cx, cy, audio) {
   plot.wilted = false;
   plot.dryStreak = 0;
   spawnParticles(state, cx, cy, 'harvest', 16);
-  addFloatingCallout(state, `HARVEST +${marketValue}g!`, cx, cy - 36, 'gold', 2.0);
+  const label = syn.label ? `HARVEST +${marketValue}g (${syn.label})` : `HARVEST +${marketValue}g!`;
+  addFloatingCallout(state, label, cx, cy - 36, 'gold', 2.0);
   if (audio) audio.playHarvest();
   return true;
 }

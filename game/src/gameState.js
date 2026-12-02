@@ -54,6 +54,13 @@ export function createInitialGardenState() {
     dailyOrdersFilled: 0,
     totalOrdersFilled: 0,
     totalHarvested: 0,
+    synergiesTriggered: 0,
+    seasonEarnings: {
+      spring: 0,
+      summer: 0,
+      autumn: 0,
+      winter: 0,
+    },
     gardener: {
       x: targetRect.x - 36,
       y: targetRect.y + 44,

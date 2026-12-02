@@ -12,18 +12,23 @@ export function renderCourtyardScene(ctx, state, palette, time) {
   drawFlagstoneFloor(ctx, palette);
   drawSteppingPaths(ctx, palette);
   drawSunlightOverlay(ctx, state, palette);
-  if (state.season === 'spring' && state.phase !== 'dayend') {
-    drawSpringGrassAndBlossoms(ctx, palette);
+  if (state.season === 'spring') {
+    drawSpringSunbeamsAndWildflowers(ctx, palette);
   }
-  drawCornerPlanters(ctx, palette);
+  drawCornerPlanters(ctx, state, palette);
   drawRefillWell(ctx, state, palette);
   drawRainBarrel(ctx, state, palette);
   drawCompostCrate(ctx, state, palette);
-  if (state.season === 'autumn' && state.phase !== 'dayend') {
-    drawAutumnMapleLeaves(ctx, time);
+  if (state.season === 'summer' || state.weather === 'RAIN') {
+    drawRainStreaksAndRipples(ctx, time);
   }
-  if (state.phase === 'dayend') {
-    drawDuskLanterns(ctx);
+  if (state.season === 'autumn') {
+    drawAutumnMapleLeaves(ctx, time);
+    drawCourtyardLanterns(ctx, true);
+  }
+  if (state.season === 'winter') {
+    drawWinterSnowfall(ctx, time);
+    drawCourtyardLanterns(ctx, true);
   }
   ctx.restore();
 }
@@ -52,8 +57,14 @@ function drawFlagstoneFloor(ctx, palette) {
 }
 
 function drawSteppingPaths(ctx, palette) {
-  // Warm brick stepping stones along central walkways
-  ctx.fillStyle = palette.season === 'autumn' ? '#B96438' : '#D5C3A5';
+  ctx.fillStyle =
+    palette.season === 'autumn'
+      ? '#B96438'
+      : palette.season === 'summer'
+        ? '#456D65'
+        : palette.season === 'winter'
+          ? '#6E79A4'
+          : '#D5C3A5';
   ctx.strokeStyle = palette.mortar;
   ctx.lineWidth = 1.4;
   for (let y = 96; y <= 556; y += 44) {
@@ -76,22 +87,76 @@ function drawSunlightOverlay(ctx, state, palette) {
   grad.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+}
 
-  if (state.weather === 'RAIN' && state.phase !== 'dayend') {
-    ctx.strokeStyle = 'rgba(72, 146, 172, 0.28)';
-    ctx.lineWidth = 1.6;
-    for (let i = 0; i < 42; i++) {
-      const rx = ((i * 97 + 230) % 980) + 230;
-      const ry = ((i * 61 + 90) % 490) + 80;
+function drawSpringSunbeamsAndWildflowers(ctx, palette) {
+  // Warm diagonal sunlit beams
+  ctx.save();
+  ctx.fillStyle = 'rgba(255, 246, 185, 0.22)';
+  for (const bx of [280, 620, 920]) {
+    ctx.beginPath();
+    ctx.moveTo(bx, 70);
+    ctx.lineTo(bx + 120, 70);
+    ctx.lineTo(bx - 40, 610);
+    ctx.lineTo(bx - 160, 610);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  const tufts = [
+    [668, 184], [728, 492], [380, 336], [964, 336],
+    [1190, 250], [1190, 400], [670, 420], [726, 240],
+  ];
+  for (let i = 0; i < tufts.length; i++) {
+    const [tx, ty] = tufts[i];
+    ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
+    ctx.lineWidth = 1.4;
+    ctx.fillStyle = palette.grassTuft || '#5D9B56';
+    for (const [dx, rot] of [[-5, -0.35], [0, 0], [5, 0.35]]) {
       ctx.beginPath();
-      ctx.moveTo(rx, ry);
-      ctx.lineTo(rx - 6, ry + 16);
+      ctx.ellipse(tx + dx, ty, 3, 8, rot, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    if (i % 2 === 0) {
+      ctx.fillStyle = i % 4 === 0 ? '#FFFFFF' : '#FDE047';
+      ctx.beginPath();
+      ctx.arc(tx + 7, ty - 5, 3.8, 0, Math.PI * 2);
+      ctx.fill();
       ctx.stroke();
     }
   }
 }
 
-function drawCornerPlanters(ctx, palette) {
+function drawRainStreaksAndRipples(ctx, time) {
+  // Concentric rain puddles/ripples on stone paths
+  ctx.strokeStyle = 'rgba(218, 248, 252, 0.65)';
+  ctx.lineWidth = 1.5;
+  for (const [rx, ry] of [[700, 224], [700, 444], [472, 336], [912, 336], [1220, 258]]) {
+    const r = 8 + ((time * 14) % 8);
+    ctx.beginPath();
+    ctx.ellipse(rx, ry, r, r * 0.45, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(rx, ry, r * 0.55, r * 0.24, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Diagonal shimmering silver rain streaks
+  ctx.strokeStyle = 'rgba(224, 248, 255, 0.52)';
+  ctx.lineWidth = 1.7;
+  for (let i = 0; i < 64; i++) {
+    const rx = ((i * 73 + 224) % 1020) + 220;
+    const ry = ((i * 53 + Math.floor(time * 90)) % 520) + 74;
+    ctx.beginPath();
+    ctx.moveTo(rx, ry);
+    ctx.lineTo(rx - 9, ry + 22);
+    ctx.stroke();
+  }
+}
+
+function drawCornerPlanters(ctx, state, palette) {
   const pots = [
     { x: 1222, y: 94 },
     { x: 1222, y: 564 },
@@ -118,6 +183,14 @@ function drawCornerPlanters(ctx, palette) {
     ctx.arc(pot.x, pot.y - 14, 10, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+
+    if (state.season === 'winter') {
+      ctx.fillStyle = '#E8F2FF';
+      ctx.beginPath();
+      ctx.ellipse(pot.x, pot.y - 16, 10, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
   }
 }
 
@@ -131,7 +204,7 @@ function drawRefillWell(ctx, state, palette) {
   ctx.ellipse(cx + 2, cy + 26, 34, 12, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = '#B8AEA0';
+  ctx.fillStyle = state.season === 'winter' ? '#95A2C4' : '#B8AEA0';
   ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -151,7 +224,7 @@ function drawRefillWell(ctx, state, palette) {
   ctx.fillRect(cx + 16, cy - 44, 6, 40);
   ctx.strokeRect(cx + 16, cy - 44, 6, 40);
 
-  ctx.fillStyle = palette.terracottaRim;
+  ctx.fillStyle = state.season === 'winter' ? '#DCE8FA' : palette.terracottaRim;
   ctx.beginPath();
   ctx.moveTo(cx - 34, cy - 39);
   ctx.lineTo(cx, cy - 60);
@@ -181,12 +254,10 @@ function drawRainBarrel(ctx, state, palette) {
   ctx.fill();
   ctx.stroke();
 
-  // Metal hoops
   ctx.fillStyle = '#52525B';
   ctx.fillRect(cx - 24, cy - 12, 48, 5);
   ctx.fillRect(cx - 24, cy + 12, 48, 5);
 
-  // Water fill level
   const pct = state.inventory.rainBarrel / state.inventory.maxRainBarrel;
   ctx.fillStyle = '#E4DFD1';
   ctx.beginPath();
@@ -244,36 +315,6 @@ function drawPropLabel(ctx, cx, y, text) {
   ctx.fillText(text, cx, y + 4.5);
 }
 
-function drawSpringGrassAndBlossoms(ctx, palette) {
-  const tufts = [
-    [668, 184], [728, 492], [380, 336], [964, 336],
-    [1190, 250], [1190, 400], [670, 420], [726, 240],
-  ];
-  for (let i = 0; i < tufts.length; i++) {
-    const [tx, ty] = tufts[i];
-    ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
-    ctx.lineWidth = 1.4;
-    ctx.fillStyle = palette.grassTuft || '#5D9B56';
-    for (const [dx, rot] of [[-5, -0.35], [0, 0], [5, 0.35]]) {
-      ctx.beginPath();
-      ctx.ellipse(tx + dx, ty, 3, 8, rot, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-    if (i % 2 === 0) {
-      ctx.fillStyle = '#FFFFFF';
-      ctx.beginPath();
-      ctx.arc(tx + 7, ty - 5, 3.6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = HUD_PARCHMENT_THEME.goldBright;
-      ctx.beginPath();
-      ctx.arc(tx + 7, ty - 5, 1.4, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-}
-
 function drawAutumnMapleLeaves(ctx, time) {
   const leaves = [
     { x: 668, y: 158, c: '#C43820', r: 0.5, s: 1.25 },
@@ -316,18 +357,32 @@ function drawAutumnMapleLeaves(ctx, time) {
   }
 }
 
-function drawDuskLanterns(ctx) {
+function drawWinterSnowfall(ctx, time) {
+  for (let i = 0; i < 42; i++) {
+    const sx = ((i * 97 + 230) % 1010) + 225;
+    const sy = ((i * 67 + Math.floor(time * 18)) % 520) + 74;
+    ctx.fillStyle = i % 3 === 0 ? '#FFFFFF' : '#DCEBFF';
+    ctx.beginPath();
+    ctx.arc(sx, sy, i % 4 === 0 ? 3.5 : 2.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawCourtyardLanterns(ctx, includeRightSide = false) {
   const points = [
     { x: 234, y: 334 },
     { x: 668, y: 334 },
   ];
+  if (includeRightSide) {
+    points.push({ x: 1166, y: 334 });
+  }
   for (const pt of points) {
-    const glow = ctx.createRadialGradient(pt.x, pt.y, 4, pt.x, pt.y, 120);
+    const glow = ctx.createRadialGradient(pt.x, pt.y, 4, pt.x, pt.y, 130);
     glow.addColorStop(0, 'rgba(255, 205, 92, 0.45)');
     glow.addColorStop(1, 'rgba(255, 205, 92, 0)');
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(pt.x, pt.y, 120, 0, Math.PI * 2);
+    ctx.arc(pt.x, pt.y, 130, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = '#3E3A35';

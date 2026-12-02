@@ -1,20 +1,31 @@
-import { spawnParticles, addFloatingCallout } from './gameState.js';
+import { addFloatingCallout, spawnParticles } from './gameState.js';
 import { ORDERS_PANEL_RECT } from './gardenLayout.js';
 
-export const SPRING_ORDERS = [
-  { id: 'ord_sp_radish', cropId: 'sun_radish', qty: 3, byDay: 5, bonusPct: 60, payout: 78 },
-  { id: 'ord_sp_tulip', cropId: 'azure_tulip', qty: 2, byDay: 7, bonusPct: 50, payout: 108 },
-  { id: 'ord_sp_saffron', cropId: 'saffron_crocus', qty: 2, byDay: 10, bonusPct: 80, payout: 216 },
-];
-
-export const AUTUMN_ORDERS = [
-  { id: 'ord_au_berry', cropId: 'frost_berry', qty: 2, byDay: 8, bonusPct: 50, payout: 168 },
-  { id: 'ord_au_saffron', cropId: 'saffron_crocus', qty: 2, byDay: 10, bonusPct: 80, payout: 216 },
-  { id: 'ord_au_pumpkin', cropId: 'amber_pumpkin', qty: 2, byDay: 12, bonusPct: 75, payout: 420 },
-];
+export const SEASON_ORDERS = {
+  spring: [
+    { id: 'ord_sp_radish', cropId: 'sun_radish', qty: 3, byDay: 5, bonusPct: 60, payout: 78 },
+    { id: 'ord_sp_tulip', cropId: 'azure_tulip', qty: 2, byDay: 7, bonusPct: 50, payout: 108 },
+    { id: 'ord_sp_saffron', cropId: 'saffron_crocus', qty: 2, byDay: 10, bonusPct: 80, payout: 216 },
+  ],
+  summer: [
+    { id: 'ord_su_tulip', cropId: 'azure_tulip', qty: 3, byDay: 7, bonusPct: 60, payout: 172 },
+    { id: 'ord_su_saffron', cropId: 'saffron_crocus', qty: 2, byDay: 9, bonusPct: 75, payout: 210 },
+    { id: 'ord_su_pumpkin', cropId: 'amber_pumpkin', qty: 2, byDay: 12, bonusPct: 60, payout: 384 },
+  ],
+  autumn: [
+    { id: 'ord_au_berry', cropId: 'frost_berry', qty: 2, byDay: 8, bonusPct: 50, payout: 168 },
+    { id: 'ord_au_saffron', cropId: 'saffron_crocus', qty: 2, byDay: 10, bonusPct: 80, payout: 216 },
+    { id: 'ord_au_pumpkin', cropId: 'amber_pumpkin', qty: 2, byDay: 12, bonusPct: 75, payout: 420 },
+  ],
+  winter: [
+    { id: 'ord_wi_berry', cropId: 'frost_berry', qty: 3, byDay: 6, bonusPct: 60, payout: 268 },
+    { id: 'ord_wi_radish', cropId: 'sun_radish', qty: 3, byDay: 9, bonusPct: 60, payout: 78 },
+    { id: 'ord_wi_saffron', cropId: 'saffron_crocus', qty: 2, byDay: 12, bonusPct: 80, payout: 216 },
+  ],
+};
 
 export function createSeasonOrders(seasonId) {
-  const src = seasonId === 'autumn' ? AUTUMN_ORDERS : SPRING_ORDERS;
+  const src = SEASON_ORDERS[seasonId] ?? SEASON_ORDERS.spring;
   return src.map((o) => ({ ...o, completed: false, expired: false }));
 }
 
@@ -30,6 +41,9 @@ export function deliverAlmanacOrder(state, orderId, audio) {
   state.inventory.harvest[order.cropId] -= order.qty;
   state.inventory.coins += order.payout;
   state.dailyEarned += order.payout;
+  if (state.seasonEarnings) {
+    state.seasonEarnings[state.season] = (state.seasonEarnings[state.season] ?? 0) + order.payout;
+  }
   state.dailyOrdersFilled += 1;
   state.totalOrdersFilled += 1;
   order.completed = true;

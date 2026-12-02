@@ -34,9 +34,15 @@ function drawTopBar(ctx, state) {
   drawParchmentBox(ctx, TOP_BAR_RECT.x, TOP_BAR_RECT.y, TOP_BAR_RECT.w, TOP_BAR_RECT.h, 12);
 
   const seasonCfg = getSeasonConfig(state.season);
-  const isAutumn = seasonCfg.id === 'autumn';
-  drawPill(ctx, 20, 16, 160, 46, isAutumn ? '#C4491D' : '#D9F0CE');
-  ctx.fillStyle = isAutumn ? '#FFFFFF' : HUD_PARCHMENT_THEME.ink;
+  const seasonColors = {
+    spring: { fill: '#D9F0CE', ink: HUD_PARCHMENT_THEME.ink },
+    summer: { fill: HUD_PARCHMENT_THEME.summerEmerald, ink: '#FFFFFF' },
+    autumn: { fill: '#C4491D', ink: '#FFFFFF' },
+    winter: { fill: HUD_PARCHMENT_THEME.frostBlue, ink: '#FFFFFF' },
+  };
+  const sStyle = seasonColors[seasonCfg.id] ?? seasonColors.spring;
+  drawPill(ctx, 20, 16, 160, 46, sStyle.fill);
+  ctx.fillStyle = sStyle.ink;
   ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'center';
   const dayStr = String(state.day).padStart(2, '0');
@@ -112,8 +118,36 @@ function drawTopBar(ctx, state) {
   ctx.textAlign = 'right';
   ctx.fillText(`${state.inventory.coins}g`, 1080, 44);
 
-  drawButton(ctx, END_DAY_BTN_RECT, '[E] END DAY', HUD_PARCHMENT_THEME.terracotta, '#FFFFFF');
+  drawDuskBellButton(ctx, END_DAY_BTN_RECT);
   drawButton(ctx, MUTE_BTN_RECT, state.muted ? '🔇' : '🔊', HUD_PARCHMENT_THEME.card, HUD_PARCHMENT_THEME.ink);
+}
+
+function drawDuskBellButton(ctx, rect) {
+  ctx.fillStyle = HUD_PARCHMENT_THEME.terracotta;
+  ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 8);
+  ctx.fill();
+  ctx.stroke();
+
+  // Mini brass bell icon
+  const bx = rect.x + 17;
+  const by = rect.y + 22;
+  ctx.fillStyle = HUD_PARCHMENT_THEME.goldBright;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(bx - 6, by + 5);
+  ctx.quadraticCurveTo(bx - 5, by - 7, bx, by - 7);
+  ctx.quadraticCurveTo(bx + 5, by - 7, bx + 6, by + 5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = 'bold 11.5px "Trebuchet MS", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('[E] DUSK BELL', rect.x + 29, rect.y + 26.5);
 }
 
 function drawLeftOrdersPanel(ctx, state) {
@@ -211,6 +245,8 @@ function drawLeftUpgradesPanel(ctx, state) {
     ctx.fillText(spec.shortDesc, row.x + 8, row.y + 34);
 
     ctx.fillStyle = owned ? HUD_PARCHMENT_THEME.leaf : canBuy ? '#B45309' : '#B5AC98';
+    ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
+    ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.roundRect(row.x + row.w - 50, row.y + 11, 44, 22, 5);
     ctx.fill();
@@ -221,14 +257,13 @@ function drawLeftUpgradesPanel(ctx, state) {
     ctx.fillText(owned ? 'OWN ✓' : `${spec.cost}g`, row.x + row.w - 28, row.y + 25.5);
   }
 
-  // Rain Barrel Meter
   const bx = p.x + 10;
   const by = p.y + 194;
   drawPill(ctx, bx, by, p.w - 20, 40, '#DCF1F4');
   ctx.fillStyle = HUD_PARCHMENT_THEME.ink;
   ctx.font = 'bold 10.5px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText(`RAIN BARREL`, bx + 8, by + 15);
+  ctx.fillText('RAIN BARREL', bx + 8, by + 15);
   ctx.textAlign = 'right';
   ctx.fillText(`${state.inventory.rainBarrel}/${state.inventory.maxRainBarrel}`, bx + p.w - 28, by + 15);
 
