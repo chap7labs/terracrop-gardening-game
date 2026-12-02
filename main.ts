@@ -9,8 +9,9 @@ import { buildDossier, DossierError, type DossierCaps } from './vendor/makefun-g
 const REPO_ROOT = fileURLToPath(new URL('.', import.meta.url));
 const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
-export const ENTRY_TITLE = 'TERRACROP — Sunlit Raised-Bed Botanical Almanac';
-export const ENTRY_VERSION = '3.0.0';
+export const ENTRY_TITLE =
+  'TERRACROP — Sunlit Terraced Botanical Estate: 8 Crops, Pollinator Bees, Soil Rotation, Glasshouse Conservatory & 4-Season Almanac';
+export const ENTRY_VERSION = '4.0.0';
 
 export const DOSSIER_CAPS: DossierCaps = {
   text_max_bytes: 163840,

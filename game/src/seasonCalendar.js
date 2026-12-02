@@ -5,10 +5,10 @@ export const SEASON_LENGTH = 12;
 export const SEASON_ORDER = ['spring', 'summer', 'autumn', 'winter'];
 
 export const SEASONS = {
-  spring: { id: 'spring', label: 'SPRING', featuredCropId: 'azure_tulip', marketMultiplier: 2 },
-  summer: { id: 'summer', label: 'SUMMER', featuredCropId: 'saffron_crocus', marketMultiplier: 2 },
-  autumn: { id: 'autumn', label: 'AUTUMN', featuredCropId: 'amber_pumpkin', marketMultiplier: 2 },
-  winter: { id: 'winter', label: 'WINTER', featuredCropId: 'frost_berry', marketMultiplier: 2 },
+  spring: { id: 'spring', label: 'SPRING', featuredCropId: 'sun_tulip', marketMultiplier: 2 },
+  summer: { id: 'summer', label: 'SUMMER', featuredCropId: 'honey_melon', marketMultiplier: 2 },
+  autumn: { id: 'autumn', label: 'AUTUMN', featuredCropId: 'moon_pumpkin', marketMultiplier: 2 },
+  winter: { id: 'winter', label: 'WINTER', featuredCropId: 'star_orchid', marketMultiplier: 2 },
 };
 
 export function getSeasonConfig(seasonId) {

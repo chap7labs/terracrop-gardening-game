@@ -6,11 +6,12 @@ export function renderPlotCrop(ctx, plot, rect, time) {
   if (!spec) return;
   const cx = rect.x + rect.w * 0.5;
   const cy = rect.y + rect.h * 0.53;
-  const sway = plot.wilted ? 0 : Math.sin(time * 2.2 + plot.index * 0.9) * (plot.stage >= 2 ? 2.2 : 0.8);
+  const sway = plot.wilted ? 0 : Math.sin(time * 2.2 + plot.index * 0.9) * (plot.stage >= 2 ? 2.1 : 0.7);
+  const scale = plot.inGlasshouse ? 0.95 : 1.15;
 
   ctx.save();
   ctx.translate(cx + sway * 0.35, cy);
-  ctx.scale(1.22, 1.22);
+  ctx.scale(scale, scale);
   if (plot.wilted) {
     drawWiltedCrop(ctx, spec);
   } else if (plot.stage === 0) {
@@ -39,7 +40,6 @@ function drawWiltedCrop(ctx, spec) {
   ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
   ctx.lineWidth = 1.8;
   ctx.fillStyle = '#9D8E4E';
-  // Drooping parched stem + curled leaves
   ctx.beginPath();
   ctx.moveTo(0, 11);
   ctx.quadraticCurveTo(6, -4, 14, 4);
@@ -57,18 +57,28 @@ function drawWiltedCrop(ctx, spec) {
   ctx.fillStyle = spec.accent;
   ctx.globalAlpha = 0.65;
   ctx.beginPath();
-  ctx.arc(13, 6, 4.5, 0, Math.PI * 2);
+  ctx.arc(13, 6, 4.2, 0, Math.PI * 2);
   ctx.fill();
   ctx.globalAlpha = 1;
+  ctx.stroke();
+
+  // Blue droplet urgency icon
+  ctx.fillStyle = HUD_PARCHMENT_THEME.tealLight;
+  ctx.beginPath();
+  ctx.moveTo(-13, -15);
+  ctx.quadraticCurveTo(-8, -7, -13, -4);
+  ctx.quadraticCurveTo(-18, -7, -13, -15);
+  ctx.closePath();
+  ctx.fill();
   ctx.stroke();
 }
 
 function drawSeedMound(ctx, spec) {
   ctx.fillStyle = '#6A4226';
   ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
-  ctx.lineWidth = 1.8;
+  ctx.lineWidth = 1.7;
   ctx.beginPath();
-  ctx.ellipse(0, 10, 22, 10, 0, Math.PI, 0);
+  ctx.ellipse(0, 10, 21, 9, 0, Math.PI, 0);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
@@ -76,7 +86,7 @@ function drawSeedMound(ctx, spec) {
   ctx.fillStyle = spec.accent;
   for (const sx of [-7, 0, 7]) {
     ctx.beginPath();
-    ctx.ellipse(sx, 2, 3.8, 2.6, 0.3, 0, Math.PI * 2);
+    ctx.ellipse(sx, 2, 3.6, 2.4, 0.3, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   }
@@ -84,168 +94,145 @@ function drawSeedMound(ctx, spec) {
 
 function drawSproutStage(ctx, spec, sway) {
   ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 1.9;
   ctx.fillStyle = spec.leafTint;
 
   ctx.beginPath();
-  ctx.moveTo(0, 12);
-  ctx.quadraticCurveTo(sway * 0.5, 0, 0, -10);
+  ctx.moveTo(0, 11);
+  ctx.quadraticCurveTo(sway * 0.5, 0, 0, -9);
   ctx.stroke();
 
   ctx.beginPath();
-  ctx.ellipse(-10 + sway * 0.3, -8, 10.5, 5.8, -0.45, 0, Math.PI * 2);
+  ctx.ellipse(-9 + sway * 0.3, -7, 9.5, 5.2, -0.45, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
   ctx.beginPath();
-  ctx.ellipse(10 + sway * 0.3, -8, 10.5, 5.8, 0.45, 0, Math.PI * 2);
+  ctx.ellipse(9 + sway * 0.3, -7, 9.5, 5.2, 0.45, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 }
 
 function drawLeafyBudStage(ctx, spec, sway) {
   ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
-  ctx.lineWidth = 1.8;
-
-  if (spec.id === 'sun_radish') {
-    ctx.fillStyle = spec.leafTint;
-    for (const [lx, ly, rot] of [[-13, -12, -0.45], [0, -17, 0], [13, -12, 0.45]]) {
-      ctx.beginPath();
-      ctx.ellipse(lx + sway * 0.3, ly, 7.5, 11.5, rot, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-    ctx.fillStyle = '#DE3E34';
-    ctx.beginPath();
-    ctx.ellipse(0, 5, 12, 8.5, 0, Math.PI, 0);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    return;
-  }
-
-  if (spec.id === 'azure_tulip') {
-    ctx.fillStyle = spec.leafTint;
-    for (const [lx, ly, rot] of [[-11, -3, -0.35], [11, -3, 0.35]]) {
-      ctx.beginPath();
-      ctx.ellipse(lx + sway * 0.3, ly, 6.5, 14, rot, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-    ctx.fillStyle = '#2D67C2';
-    ctx.beginPath();
-    ctx.ellipse(sway * 0.3, -13, 7, 10, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    return;
-  }
-
-  if (spec.id === 'saffron_crocus') {
-    ctx.fillStyle = spec.leafTint;
-    for (const dx of [-13, -5, 5, 13]) {
-      ctx.beginPath();
-      ctx.moveTo(dx * 0.35, 12);
-      ctx.lineTo(dx + sway * 0.3, -13);
-      ctx.lineTo(dx * 0.35 + 4, 12);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    }
-    ctx.fillStyle = '#8546C7';
-    for (const [bx, by] of [[-7, -11], [0, -16], [7, -11]]) {
-      ctx.beginPath();
-      ctx.ellipse(bx + sway * 0.3, by, 4.8, 8.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-    return;
-  }
-
-  if (spec.id === 'amber_pumpkin') {
-    ctx.fillStyle = spec.leafTint;
-    for (const [lx, ly, rot] of [[-15, 2, -0.4], [15, 2, 0.4], [0, -8, 0]]) {
-      ctx.beginPath();
-      ctx.ellipse(lx + sway * 0.3, ly, 11.5, 7, rot, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-    ctx.fillStyle = '#E69222';
-    ctx.beginPath();
-    ctx.ellipse(0, 3, 12.5, 9, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#F7B742';
-    ctx.beginPath();
-    ctx.ellipse(0, 3, 5.5, 8.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    return;
-  }
-
-  // Frost Berry Stage 2
+  ctx.lineWidth = 1.7;
   ctx.fillStyle = spec.leafTint;
-  for (const [lx, ly] of [[-12, 2], [12, 2], [0, -8]]) {
+
+  if (spec.id === 'snap_pea') {
+    ctx.strokeStyle = '#8C5E35';
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
-    ctx.arc(lx + sway * 0.3, ly, 10.5, 0, Math.PI * 2);
+    ctx.moveTo(-12, 12);
+    ctx.lineTo(0, -19);
+    ctx.lineTo(12, 12);
+    ctx.stroke();
+    ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
+    ctx.lineWidth = 1.6;
+    for (const [lx, ly] of [[-7, 0], [6, -5], [-3, -10]]) {
+      ctx.beginPath();
+      ctx.ellipse(lx + sway * 0.3, ly, 6.5, 4.5, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.arc(4, -12, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    return;
+  }
+
+  for (const [lx, ly, rot] of [[-12, -8, -0.4], [0, -14, 0], [12, -8, 0.4]]) {
+    ctx.beginPath();
+    ctx.ellipse(lx + sway * 0.3, ly, 7.5, 11, rot, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   }
-  ctx.fillStyle = '#C92A4F';
-  for (const [bx, by] of [[-9, -3], [9, -4], [0, -11], [2, 3]]) {
-    ctx.beginPath();
-    ctx.arc(bx + sway * 0.3, by, 4.4, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  }
+  ctx.fillStyle = spec.accent;
+  ctx.beginPath();
+  ctx.arc(sway * 0.2, -6, 7.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
 }
 
 function drawRipeHarvestStage(ctx, spec, sway, time) {
   const pulse = 0.72 + 0.28 * Math.sin(time * 4.2);
-  ctx.fillStyle = `rgba(255, 224, 110, ${0.34 * pulse})`;
+  ctx.fillStyle = spec.id === 'star_orchid'
+    ? `rgba(125, 200, 255, ${0.42 * pulse})`
+    : `rgba(255, 224, 110, ${0.34 * pulse})`;
   ctx.beginPath();
-  ctx.ellipse(0, -3, 34, 24, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, -3, 32, 22, 0, 0, Math.PI * 2);
   ctx.fill();
   drawRipeSpecimen(ctx, spec, sway);
 }
 
 function drawRipeSpecimen(ctx, spec, sway) {
   ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
-  ctx.lineWidth = 1.8;
+  ctx.lineWidth = 1.7;
 
   if (spec.id === 'sun_radish') {
     ctx.fillStyle = '#3D9448';
-    for (const [lx, ly, rot] of [[-14, -17, -0.45], [0, -23, 0], [14, -17, 0.45]]) {
+    for (const [lx, ly, rot] of [[-13, -16, -0.45], [0, -21, 0], [13, -16, 0.45]]) {
       ctx.beginPath();
-      ctx.ellipse(lx + sway * 0.4, ly, 7.5, 13.5, rot, 0, Math.PI * 2);
+      ctx.ellipse(lx + sway * 0.4, ly, 7, 12.5, rot, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     }
     ctx.fillStyle = '#DE3E34';
     ctx.beginPath();
-    ctx.arc(0, 1, 16.5, 0, Math.PI * 2);
+    ctx.arc(0, 1, 15.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#FDF4E3';
     ctx.beginPath();
-    ctx.arc(0, 9.5, 9.5, 0.15, Math.PI - 0.15);
+    ctx.arc(0, 9, 8.5, 0.15, Math.PI - 0.15);
     ctx.fill();
     return;
   }
 
-  if (spec.id === 'azure_tulip') {
-    ctx.fillStyle = '#489652';
-    for (const [lx, ly, rot] of [[-14, 0, -0.4], [14, 0, 0.4]]) {
+  if (spec.id === 'snap_pea') {
+    // Miniature wooden A-frame trellis
+    ctx.strokeStyle = '#8A562C';
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(-14, 13);
+    ctx.lineTo(0, -22);
+    ctx.lineTo(14, 13);
+    ctx.moveTo(-9, -2);
+    ctx.lineTo(9, -2);
+    ctx.stroke();
+
+    ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
+    ctx.lineWidth = 1.6;
+    ctx.fillStyle = '#49B64E';
+    for (const [px, py, rot] of [[-10, -3, 0.2], [0, -10, -0.1], [10, -2, -0.2], [-4, 5, 0.15], [6, 5, -0.15]]) {
       ctx.beginPath();
-      ctx.ellipse(lx + sway * 0.3, ly, 7, 16, rot, 0, Math.PI * 2);
+      ctx.ellipse(px + sway * 0.25, py, 4.2, 10, rot, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     }
-    // Layered cobalt tulip blooms
-    for (const [tx, ty] of [[-9, -11], [9, -11], [0, -16]]) {
-      ctx.fillStyle = '#2B64C4';
+    ctx.fillStyle = '#A7F3D0';
+    for (const bx of [-10, 0, 10]) {
+      ctx.beginPath();
+      ctx.arc(bx, -7, 2.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    return;
+  }
+
+  if (spec.id === 'sun_tulip') {
+    ctx.fillStyle = '#489652';
+    for (const [lx, ly, rot] of [[-13, 0, -0.4], [13, 0, 0.4]]) {
+      ctx.beginPath();
+      ctx.ellipse(lx + sway * 0.3, ly, 6.5, 15, rot, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    for (const [tx, ty] of [[-9, -10], [9, -10], [0, -15]]) {
+      ctx.fillStyle = '#F58426';
       ctx.beginPath();
       ctx.moveTo(tx - 8, ty - 6);
-      ctx.quadraticCurveTo(tx, ty + 14, tx + 8, ty - 6);
+      ctx.quadraticCurveTo(tx, ty + 13, tx + 8, ty - 6);
       ctx.lineTo(tx + 4, ty - 2);
       ctx.lineTo(tx, ty - 8);
       ctx.lineTo(tx - 4, ty - 2);
@@ -256,73 +243,126 @@ function drawRipeSpecimen(ctx, spec, sway) {
     return;
   }
 
-  if (spec.id === 'saffron_crocus') {
+  if (spec.id === 'sea_saffron') {
     ctx.fillStyle = '#3B7F50';
-    for (const dx of [-16, -8, 8, 16]) {
+    for (const dx of [-15, -7, 7, 15]) {
       ctx.beginPath();
-      ctx.moveTo(dx * 0.4, 13);
-      ctx.lineTo(dx, -16);
-      ctx.lineTo(dx * 0.4 + 4, 13);
+      ctx.moveTo(dx * 0.4, 12);
+      ctx.lineTo(dx, -15);
+      ctx.lineTo(dx * 0.4 + 4, 12);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
     }
     ctx.fillStyle = '#8546C7';
-    for (const [px, py, rot] of [[-10, -8, -0.45], [10, -8, 0.45], [0, -13, 0]]) {
+    for (const [px, py, rot] of [[-9, -7, -0.45], [9, -7, 0.45], [0, -12, 0]]) {
       ctx.beginPath();
-      ctx.ellipse(px + sway * 0.3, py, 8.5, 15.5, rot, 0, Math.PI * 2);
+      ctx.ellipse(px + sway * 0.3, py, 8, 14.5, rot, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     }
     ctx.strokeStyle = '#FFB703';
-    ctx.lineWidth = 3;
-    for (const sx of [-6, 0, 6]) {
+    ctx.lineWidth = 2.8;
+    for (const sx of [-5, 0, 5]) {
       ctx.beginPath();
       ctx.moveTo(0, -8);
-      ctx.quadraticCurveTo(sx, -20, sx * 1.4, -24);
+      ctx.quadraticCurveTo(sx, -19, sx * 1.4, -23);
       ctx.stroke();
     }
     return;
   }
 
-  if (spec.id === 'amber_pumpkin') {
+  if (spec.id === 'honey_melon') {
+    ctx.fillStyle = '#458A48';
+    ctx.beginPath();
+    ctx.ellipse(-18, 3, 11, 7.5, -0.35, 0, Math.PI * 2);
+    ctx.ellipse(18, 3, 11, 7.5, 0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#F2C94C';
+    ctx.beginPath();
+    ctx.ellipse(0, 1, 19, 14.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = '#3E7E3A';
+    ctx.lineWidth = 2.2;
+    for (const sx of [-9, 0, 9]) {
+      ctx.beginPath();
+      ctx.moveTo(sx, -12);
+      ctx.quadraticCurveTo(sx * 1.2, 1, sx, 14);
+      ctx.stroke();
+    }
+    return;
+  }
+
+  if (spec.id === 'moon_pumpkin') {
     ctx.fillStyle = '#4C853C';
     ctx.beginPath();
-    ctx.ellipse(-19, 4, 11.5, 8, -0.4, 0, Math.PI * 2);
-    ctx.ellipse(19, 4, 11.5, 8, 0.4, 0, Math.PI * 2);
+    ctx.ellipse(-18, 4, 11, 7.5, -0.4, 0, Math.PI * 2);
+    ctx.ellipse(18, 4, 11, 7.5, 0.4, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = '#E68E1E';
     ctx.beginPath();
-    ctx.ellipse(0, 2, 23, 17, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 2, 22, 16, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#F7B742';
     ctx.beginPath();
-    ctx.ellipse(0, 2, 11.5, 16, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 2, 11, 15, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = '#5B7A32';
-    ctx.fillRect(-3.5, -18, 7, 8);
-    ctx.strokeRect(-3.5, -18, 7, 8);
+    ctx.fillRect(-3.5, -17, 7, 7);
+    ctx.strokeRect(-3.5, -17, 7, 7);
+    return;
+  }
+
+  if (spec.id === 'star_orchid') {
+    ctx.fillStyle = '#2E7D6B';
+    for (const [lx, ly, rot] of [[-13, 4, -0.5], [13, 4, 0.5]]) {
+      ctx.beginPath();
+      ctx.ellipse(lx, ly, 6.5, 13, rot, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#3A8BF0';
+    for (let i = 0; i < 5; i++) {
+      const a = (Math.PI * 2 * i) / 5 - Math.PI * 0.5;
+      ctx.save();
+      ctx.translate(Math.cos(a) * 10 + sway * 0.3, -9 + Math.sin(a) * 10);
+      ctx.rotate(a + Math.PI * 0.5);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 5.2, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.fillStyle = '#FDE047';
+    ctx.beginPath();
+    ctx.arc(sway * 0.3, -9, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
     return;
   }
 
   // Frost Berry
   ctx.fillStyle = '#4D947E';
   ctx.beginPath();
-  ctx.arc(-10, -4, 13.5, 0, Math.PI * 2);
-  ctx.arc(10, -4, 13.5, 0, Math.PI * 2);
-  ctx.arc(0, -14, 14.5, 0, Math.PI * 2);
+  ctx.arc(-9, -4, 12.5, 0, Math.PI * 2);
+  ctx.arc(9, -4, 12.5, 0, Math.PI * 2);
+  ctx.arc(0, -13, 13.5, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
   ctx.fillStyle = '#C92A4F';
-  for (const [bx, by] of [[-9, -6], [8, -8], [0, 2], [-3, -14], [10, 2], [-12, 2]]) {
+  for (const [bx, by] of [[-8, -6], [8, -7], [0, 2], [-3, -13], [9, 2], [-11, 2]]) {
     ctx.beginPath();
-    ctx.arc(bx, by, 5.5, 0, Math.PI * 2);
+    ctx.arc(bx, by, 5, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   }

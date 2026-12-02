@@ -1,30 +1,46 @@
 export const CANVAS_W = 1280;
 export const CANVAS_H = 720;
 
-export const TOP_BAR_RECT = { x: 12, y: 8, w: 1256, h: 62 };
-export const END_DAY_BTN_RECT = { x: 1094, y: 17, w: 124, h: 44 };
-export const MUTE_BTN_RECT = { x: 1224, y: 17, w: 34, h: 44 };
+export const HORIZON_Y = 150;
+export const TERRACE_TOP_Y = 202;
 
-export const ORDERS_PANEL_RECT = { x: 12, y: 78, w: 206, h: 274 };
-export const UPGRADES_PANEL_RECT = { x: 12, y: 360, w: 206, h: 246 };
+export const TOP_BAR_RECT = { x: 10, y: 6, w: 1260, h: 50 };
+export const END_DAY_BTN_RECT = { x: 1098, y: 12, w: 126, h: 38 };
+export const MUTE_BTN_RECT = { x: 1230, y: 12, w: 34, h: 38 };
 
-export const WELL_RECT = { x: 1180, y: 120, w: 82, h: 122 };
-export const RAIN_BARREL_RECT = { x: 1180, y: 272, w: 82, h: 118 };
-export const COMPOST_CRATE_RECT = { x: 1180, y: 420, w: 82, h: 108 };
+export const FLOATING_ORDER_RECT = { x: 14, y: 64, w: 222, h: 92 };
+export const ORDER_SHIP_BTN_RECT = { x: 158, y: 92, w: 68, h: 24 };
+export const ORDERS_TAB_RECT = { x: 14, y: 132, w: 108, h: 24 };
+export const UPGRADES_TAB_RECT = { x: 128, y: 132, w: 108, h: 24 };
+export const DRAWER_RECT = { x: 14, y: 162, w: 268, h: 316 };
 
-export const BOTTOM_DOCK_RECT = { x: 12, y: 614, w: 1256, h: 96 };
-export const TITLE_CTA_RECT = { x: 788, y: 316, w: 184, h: 36 };
-export const DAYEND_CARD_RECT = { x: 694, y: 84, w: 562, h: 516 };
-export const DAYEND_CTA_RECT = { x: 732, y: 530, w: 486, h: 50 };
-
-export const BED_DEFS = [
-  { id: 0, label: 'BED I', x: 244, y: 88, cols: 3, rows: 2, plotW: 120, plotH: 88, gap: 10, pad: 14 },
-  { id: 1, label: 'BED II', x: 746, y: 88, cols: 3, rows: 2, plotW: 120, plotH: 88, gap: 10, pad: 14 },
-  { id: 2, label: 'BED III', x: 244, y: 366, cols: 3, rows: 2, plotW: 120, plotH: 88, gap: 10, pad: 14 },
-  { id: 3, label: 'BED IV', x: 746, y: 366, cols: 3, rows: 2, plotW: 120, plotH: 88, gap: 10, pad: 14 },
+export const GLASSHOUSE_RECT = { x: 938, y: 62, w: 324, h: 136 };
+export const GLASSHOUSE_PLOTS = [
+  { x: 970, y: 122, w: 122, h: 66, inGlasshouse: true, bedIdx: 4, col: 0, row: 0 },
+  { x: 1106, y: 122, w: 122, h: 66, inGlasshouse: true, bedIdx: 4, col: 1, row: 0 },
 ];
 
-export const TOOL_ORDER = ['water', 'harvest', 'compost', 'refill'];
+export const WELL_RECT = { x: 1150, y: 222, w: 98, h: 102 };
+export const RAIN_BARREL_RECT = { x: 1152, y: 342, w: 94, h: 92 };
+export const COMPOST_CRATE_RECT = { x: 1152, y: 452, w: 94, h: 82 };
+export const MARKET_CRATE_RECT = { x: 1150, y: 548, w: 98, h: 78 };
+
+export const BOTTOM_DOCK_RECT = { x: 10, y: 640, w: 1260, h: 74 };
+export const HARVEST_BASKET_RECT = { x: 1008, y: 648, w: 148, h: 58 };
+export const TITLE_BANNER_RECT = { x: 344, y: 150, w: 572, h: 42 };
+export const TITLE_CTA_RECT = { x: 726, y: 155, w: 182, h: 32 };
+export const DAYEND_CARD_RECT = { x: 684, y: 204, w: 578, h: 424 };
+export const DAYEND_CTA_RECT = { x: 724, y: 568, w: 498, h: 46 };
+
+export const BED_DEFS = [
+  { id: 0, label: 'BED I', x: 48, y: 212, cols: 3, rows: 2, plotW: 132, plotH: 78, gap: 9, pad: 12 },
+  { id: 1, label: 'BED II', x: 686, y: 212, cols: 3, rows: 2, plotW: 132, plotH: 78, gap: 9, pad: 12 },
+  { id: 2, label: 'BED III', x: 48, y: 432, cols: 3, rows: 2, plotW: 132, plotH: 78, gap: 9, pad: 12 },
+  { id: 3, label: 'BED IV', x: 686, y: 432, cols: 3, rows: 2, plotW: 132, plotH: 78, gap: 9, pad: 12 },
+];
+
+export const TOTAL_PLOT_COUNT = 26;
+export const TOOL_ORDER = ['water', 'harvest', 'compost', 'cloche'];
 
 export function getBedOuterRect(bed) {
   const w = bed.pad * 2 + bed.cols * bed.plotW + (bed.cols - 1) * bed.gap;
@@ -33,6 +49,9 @@ export function getBedOuterRect(bed) {
 }
 
 export function getPlotRect(plotIndex) {
+  if (plotIndex >= 24 && plotIndex < TOTAL_PLOT_COUNT) {
+    return { ...GLASSHOUSE_PLOTS[plotIndex - 24] };
+  }
   const bedIdx = Math.floor(plotIndex / 6);
   const local = plotIndex % 6;
   const bed = BED_DEFS[bedIdx];
@@ -42,47 +61,44 @@ export function getPlotRect(plotIndex) {
     x: bed.x + bed.pad + col * (bed.plotW + bed.gap),
     y: bed.y + bed.pad + row * (bed.plotH + bed.gap),
     w: bed.plotW,
-    h: bed.h ?? bed.plotH,
+    h: bed.plotH,
+    inGlasshouse: false,
     bedIdx,
     col,
     row,
   };
 }
 
-export function getOrderRowRects(orders) {
+export function getDrawerOrderRowRects(orders) {
   return orders.map((order, idx) => ({
     order,
-    x: ORDERS_PANEL_RECT.x + 10,
-    y: ORDERS_PANEL_RECT.y + 40 + idx * 74,
-    w: ORDERS_PANEL_RECT.w - 20,
-    h: 66,
+    x: DRAWER_RECT.x + 12,
+    y: DRAWER_RECT.y + 40 + idx * 66,
+    w: DRAWER_RECT.w - 24,
+    h: 58,
   }));
 }
 
-export function getUpgradeRowRects(upgradeOrder) {
+export function getDrawerUpgradeRowRects(upgradeOrder) {
   return upgradeOrder.map((id, idx) => ({
     id,
-    x: UPGRADES_PANEL_RECT.x + 10,
-    y: UPGRADES_PANEL_RECT.y + 38 + idx * 50,
-    w: UPGRADES_PANEL_RECT.w - 20,
-    h: 44,
+    x: DRAWER_RECT.x + 12,
+    y: DRAWER_RECT.y + 40 + idx * 62,
+    w: DRAWER_RECT.w - 24,
+    h: 54,
   }));
 }
 
 export function getToolSlotRects() {
-  return TOOL_ORDER.map((id, i) => ({ id, x: 24 + i * 74, y: 638, w: 66, h: 64 }));
+  return TOOL_ORDER.map((id, i) => ({ id, x: 20 + i * 63, y: 648, w: 58, h: 58 }));
 }
 
 export function getSeedSlotRects(cropOrder) {
-  return cropOrder.map((cropId, i) => ({ cropId, x: 344 + i * 98, y: 638, w: 90, h: 64 }));
-}
-
-export function getHarvestSlotRects(cropOrder) {
-  return cropOrder.map((cropId, i) => ({ cropId, x: 854 + i * 58, y: 638, w: 52, h: 64 }));
+  return cropOrder.map((cropId, i) => ({ cropId, x: 280 + i * 90, y: 648, w: 84, h: 58 }));
 }
 
 export function getSellAllBtnRect() {
-  return { x: 1152, y: 638, w: 104, h: 64 };
+  return { x: 1164, y: 648, w: 96, h: 58 };
 }
 
 export function pointInRect(px, py, r) {
@@ -90,7 +106,7 @@ export function pointInRect(px, py, r) {
 }
 
 export function hitTestPlot(px, py) {
-  for (let i = 0; i < 24; i++) {
+  for (let i = 0; i < TOTAL_PLOT_COUNT; i++) {
     if (pointInRect(px, py, getPlotRect(i))) return i;
   }
   return -1;

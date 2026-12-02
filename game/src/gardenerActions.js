@@ -2,8 +2,15 @@ import { getPlotSynergyBonus } from './companionSynergy.js';
 import { getCropSpec } from './cropCatalog.js';
 import { getPlotRect, RAIN_BARREL_RECT, WELL_RECT } from './gardenLayout.js';
 import { hasUpgrade } from './gardenUpgrades.js';
-import { addFloatingCallout, setGardenerTargetPlot, spawnParticles } from './gameState.js';
-import { buyCompostBag, buySeedPacket, getEffectiveSellPrice, recordHarvest } from './inventoryLedger.js';
+import { addFloatingCallout, setGardenerTargetPlot, spawnParticles, trackCropGrown } from './gameState.js';
+import {
+  buyClocheCover,
+  buyCompostBag,
+  buySeedPacket,
+  getEffectiveSellPrice,
+  recordHarvest,
+} from './inventoryLedger.js';
+import { syncPollinators } from './pollinators.js';
 import { compostSoilTile, FERTILITY, MOISTURE, settleCropHarvestSoil, waterSoilTile } from './soilCarryover.js';
 
 export function selectTool(state, toolId) {
@@ -22,20 +29,20 @@ export function refillWateringCan(state, audio, fromBarrel = false) {
   const needed = state.inventory.maxWater - state.inventory.water;
   if (fromBarrel) {
     if (state.inventory.rainBarrel <= 0) {
-      addFloatingCallout(state, 'BARREL EMPTY!', RAIN_BARREL_RECT.x - 40, RAIN_BARREL_RECT.y + 16, 'teal', 1.5);
+      addFloatingCallout(state, 'BARREL EMPTY!', RAIN_BARREL_RECT.x - 42, RAIN_BARREL_RECT.y + 16, 'teal', 1.5);
       return false;
     }
     const draw = Math.min(Math.max(1, needed), state.inventory.rainBarrel);
     state.inventory.rainBarrel -= draw;
     state.inventory.water = Math.min(state.inventory.maxWater, state.inventory.water + draw);
     state.gardener.targetX = RAIN_BARREL_RECT.x - 32;
-    state.gardener.targetY = RAIN_BARREL_RECT.y + 62;
+    state.gardener.targetY = RAIN_BARREL_RECT.y + 52;
     state.gardener.facing = 1;
-    addFloatingCallout(state, `BARREL -> ${state.inventory.water}/${state.inventory.maxWater}`, RAIN_BARREL_RECT.x - 56, RAIN_BARREL_RECT.y + 12, 'teal');
+    addFloatingCallout(state, `BARREL -> ${state.inventory.water}/${state.inventory.maxWater}`, RAIN_BARREL_RECT.x - 58, RAIN_BARREL_RECT.y + 12, 'teal');
   } else {
     state.inventory.water = state.inventory.maxWater;
     state.gardener.targetX = WELL_RECT.x - 32;
-    state.gardener.targetY = WELL_RECT.y + 66;
+    state.gardener.targetY = WELL_RECT.y + 56;
     state.gardener.facing = 1;
     addFloatingCallout(state, `CAN REFILLED ${state.inventory.maxWater}/${state.inventory.maxWater}`, WELL_RECT.x - 62, WELL_RECT.y + 12, 'teal');
   }
@@ -64,6 +71,9 @@ export function executePlotAction(state, plotIndex, audio) {
   if (state.activeTool === 'compost') {
     return compostPlot(state, plot, cx, cy, audio);
   }
+  if (state.activeTool === 'cloche') {
+    return placeClocheOnPlot(state, plot, cx, cy, audio);
+  }
   if (state.activeTool === 'harvest') {
     return plot.cropId && plot.stage >= 3 ? harvestMaturePlot(state, plot, cx, cy, audio) : false;
   }
@@ -76,6 +86,8 @@ export function executePlotAction(state, plotIndex, audio) {
 export function plantSeedOnPlot(state, plot, cx, cy, audio) {
   if (plot.cropId) return false;
   const cropId = state.selectedSeed;
+  const spec = getCropSpec(cropId);
+  if (!spec) return false;
   if ((state.inventory.seeds[cropId] ?? 0) <= 0) {
     if (!buySeedPacket(state.inventory, cropId, 1)) {
       addFloatingCallout(state, 'NEED COINS!', cx, cy - 26, 'terracotta', 1.4);
@@ -87,11 +99,24 @@ export function plantSeedOnPlot(state, plot, cx, cy, audio) {
   plot.stage = 0;
   plot.growthPoints = 0;
   plot.wilted = false;
+  plot.pollinated = false;
   plot.dryStreak = 0;
+  plot.rotated = Boolean(plot.lastFamily && plot.lastFamily !== spec.family);
+  if (plot.rotated) {
+    state.rotationsTriggered = (state.rotationsTriggered ?? 0) + 1;
+  }
+  trackCropGrown(state, cropId);
   state.gardener.pose = 'planting';
   state.gardener.pourTimer = 0.45;
   state.gardener.actionBob = 0.25;
   spawnParticles(state, cx, cy, 'soil', 10);
+  syncPollinators(state);
+
+  if (plot.inGlasshouse) {
+    addFloatingCallout(state, 'GLASSHOUSE SAFE!', cx, cy - 30, 'gold', 1.8);
+  } else if (plot.rotated) {
+    addFloatingCallout(state, 'FRESH ROTATION +25%', cx, cy - 30, 'gold', 1.8);
+  }
   if (audio) audio.playPlant();
   return true;
 }
@@ -108,10 +133,9 @@ export function waterPlotWithCan(state, plot, cx, cy, audio) {
   state.gardener.pourTimer = 0.65;
   spawnParticles(state, cx, cy, 'water', 16);
 
-  // Big Copper Can splash radius waters right-adjacent tile in same bed
-  if (hasUpgrade(state, 'big_can') && (plot.index % 3) < 2) {
+  if (hasUpgrade(state, 'big_can') && !plot.inGlasshouse && (plot.index % 3) < 2) {
     const neighbor = state.plots[plot.index + 1];
-    if (neighbor) waterSoilTile(neighbor);
+    if (neighbor && !neighbor.inGlasshouse) waterSoilTile(neighbor);
   }
 
   if (res.wasWilted) {
@@ -135,13 +159,31 @@ export function compostPlot(state, plot, cx, cy, audio) {
   }
   state.inventory.compost -= 1;
   compostSoilTile(plot);
-  if (hasUpgrade(state, 'rich_compost') && (plot.index % 3) < 2) {
+  if (hasUpgrade(state, 'rich_compost') && !plot.inGlasshouse && (plot.index % 3) < 2) {
     const neighbor = state.plots[plot.index + 1];
-    if (neighbor) compostSoilTile(neighbor);
+    if (neighbor && !neighbor.inGlasshouse) compostSoilTile(neighbor);
   }
   state.gardener.actionBob = 0.3;
   spawnParticles(state, cx, cy, 'compost', 12);
   addFloatingCallout(state, 'SOIL ★★★ 2x!', cx, cy - 32, 'gold', 1.8);
+  if (audio) audio.playPlant();
+  return true;
+}
+
+export function placeClocheOnPlot(state, plot, cx, cy, audio) {
+  if (plot.cloched || plot.inGlasshouse) return false;
+  if ((state.inventory.cloches ?? 0) <= 0) {
+    if (!buyClocheCover(state.inventory)) {
+      addFloatingCallout(state, 'NEED 12g CLOCHE', cx, cy - 26, 'teal', 1.5);
+      return false;
+    }
+  }
+  state.inventory.cloches -= 1;
+  plot.cloched = true;
+  plot.wilted = false;
+  state.gardener.actionBob = 0.25;
+  spawnParticles(state, cx, cy, 'water', 10);
+  addFloatingCallout(state, 'FROST CLOCHE!', cx, cy - 32, 'teal', 1.8);
   if (audio) audio.playPlant();
   return true;
 }
@@ -154,27 +196,47 @@ export function harvestMaturePlot(state, plot, cx, cy, audio) {
     yieldUnits = spec.richYieldMultiplier;
   }
   recordHarvest(state.inventory, spec.id, yieldUnits);
+  trackCropGrown(state, spec.id);
+
   const syn = getPlotSynergyBonus(state.plots, plot.index);
+  const pollMult = plot.pollinated ? 1.4 : 1;
+  const rotMult = plot.rotated ? 1.25 : 1;
+  const rainMelonMult = spec.rainBonus > 1 && plot.moisture === MOISTURE.SOAKED ? spec.rainBonus : 1;
+  const totalMult = syn.multiplier * pollMult * rotMult * rainMelonMult;
+
   const baseUnitVal = getEffectiveSellPrice(spec.id, state.season, state.day, state.weather);
-  const marketValue = Math.round(yieldUnits * baseUnitVal * syn.multiplier);
-  if (syn.multiplier > 1) {
+  const marketValue = Math.round(yieldUnits * baseUnitVal * totalMult);
+  if (totalMult > 1) {
     const bonusCoins = Math.max(1, marketValue - yieldUnits * baseUnitVal);
     state.inventory.coins += bonusCoins;
     state.dailyEarned += bonusCoins;
     if (state.seasonEarnings) {
       state.seasonEarnings[state.season] = (state.seasonEarnings[state.season] ?? 0) + bonusCoins;
     }
-    state.synergiesTriggered = (state.synergiesTriggered ?? 0) + 1;
+    if (syn.multiplier > 1) {
+      state.synergiesTriggered = (state.synergiesTriggered ?? 0) + 1;
+    }
   }
+
+  let seedDropNote = '';
+  if (plot.pollinated) {
+    state.pollinatedHarvests = (state.pollinatedHarvests ?? 0) + 1;
+    if (state.pollinatedHarvests % 2 === 0) {
+      state.inventory.seeds.star_orchid = (state.inventory.seeds.star_orchid ?? 0) + 1;
+      seedDropNote = ' +1 ORCHID SEED';
+    }
+  }
+
   state.dailyHarvestedCount += yieldUnits;
   state.totalHarvested += yieldUnits;
   state.gardener.pose = 'harvesting';
   state.gardener.actionBob = 0.35;
+  const tag = plot.pollinated ? 'POLLINATED +40%' : plot.rotated ? 'ROTATION +25%' : syn.label;
   settleCropHarvestSoil(plot, spec);
 
   if (spec.multiHarvest) {
     plot.stage = spec.regrowStage;
-    plot.growthPoints = Math.max(1, spec.daysToMature - 1);
+    plot.growthPoints = spec.regrowPoints;
   } else {
     plot.cropId = null;
     plot.stage = 0;
@@ -182,8 +244,9 @@ export function harvestMaturePlot(state, plot, cx, cy, audio) {
   }
   plot.wilted = false;
   plot.dryStreak = 0;
+  syncPollinators(state);
   spawnParticles(state, cx, cy, 'harvest', 16);
-  const label = syn.label ? `HARVEST +${marketValue}g (${syn.label})` : `HARVEST +${marketValue}g!`;
+  const label = tag ? `HARVEST +${marketValue}g (${tag})${seedDropNote}` : `HARVEST +${marketValue}g!`;
   addFloatingCallout(state, label, cx, cy - 36, 'gold', 2.0);
   if (audio) audio.playHarvest();
   return true;

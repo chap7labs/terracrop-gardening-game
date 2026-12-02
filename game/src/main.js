@@ -8,11 +8,13 @@ import { addFloatingCallout, createInitialGardenState } from './gameState.js';
 import { attachGardenInputs } from './inputController.js';
 import { sellAllHarvest } from './inventoryLedger.js';
 import { getCourtyardPalette } from './palette.js';
+import { renderPollinators, syncPollinators, updatePollinators } from './pollinators.js';
 import { renderRaisedBeds } from './renderBedsAndSoil.js';
+import { renderBottomDock } from './renderBottomDock.js';
 import { renderCourtyardScene } from './renderCourtyard.js';
 import { renderGardenerAndCallouts } from './renderGardener.js';
-import { renderGardenHud } from './renderHud.js';
 import { renderGardenOverlays } from './renderOverlays.js';
+import { renderTopBar } from './renderTopBar.js';
 
 export function bootTerracropGame() {
   const canvas = document.getElementById('garden-canvas');
@@ -22,6 +24,7 @@ export function bootTerracropGame() {
   canvas.height = CANVAS_H;
 
   const state = createInitialGardenState();
+  syncPollinators(state);
   const audio = createGardenAudio();
   attachGardenInputs(canvas, state, audio);
 
@@ -44,6 +47,10 @@ export function bootTerracropGame() {
       refillWateringCan: (fromBarrel = false) => refillWateringCan(state, audio, fromBarrel),
       deliverAlmanacOrder: (id) => deliverAlmanacOrder(state, id, audio),
       buyGardenUpgrade: (id) => buyGardenUpgrade(state, id, audio),
+      toggleDrawer: (name) => {
+        state.openDrawer = state.openDrawer === name ? null : name;
+      },
+      syncPollinators: () => syncPollinators(state),
       beginEndOfDay: () => beginEndOfDay(state, audio),
       wakeToNextDay: () => wakeToNextDay(state, audio),
       sellAllHarvest: () => sellAllHarvest(state),
@@ -63,6 +70,8 @@ export function updateSimulation(state, dt) {
   if (g.actionBob > 0) {
     g.actionBob = Math.max(0, g.actionBob - dt * 2.5);
   }
+
+  updatePollinators(state, dt);
 
   for (let i = state.particles.length - 1; i >= 0; i--) {
     const p = state.particles[i];
@@ -88,8 +97,10 @@ export function renderFrame(ctx, state, time) {
   ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
   renderCourtyardScene(ctx, state, palette, time);
   renderRaisedBeds(ctx, state, palette, time);
+  renderPollinators(ctx, state, time);
   renderGardenerAndCallouts(ctx, state, time);
-  renderGardenHud(ctx, state);
+  renderTopBar(ctx, state);
+  renderBottomDock(ctx, state);
   renderGardenOverlays(ctx, state);
 }
 

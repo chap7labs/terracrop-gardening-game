@@ -3,26 +3,34 @@ import { getFeaturedMarketCrop, isMarketDay } from './seasonCalendar.js';
 
 export function createInitialInventory() {
   return {
-    coins: 120,
+    coins: 140,
     water: 8,
     maxWater: 8,
     rainBarrel: 10,
     maxRainBarrel: 12,
     compost: 4,
     compostCost: 14,
+    cloches: 4,
+    clocheCost: 12,
     seeds: {
-      sun_radish: 6,
-      azure_tulip: 4,
-      saffron_crocus: 2,
+      sun_radish: 5,
+      snap_pea: 4,
+      sun_tulip: 3,
+      sea_saffron: 2,
       frost_berry: 2,
-      amber_pumpkin: 2,
+      honey_melon: 2,
+      moon_pumpkin: 2,
+      star_orchid: 1,
     },
     harvest: {
       sun_radish: 0,
-      azure_tulip: 0,
-      saffron_crocus: 0,
+      snap_pea: 0,
+      sun_tulip: 0,
+      sea_saffron: 0,
       frost_berry: 0,
-      amber_pumpkin: 0,
+      honey_melon: 0,
+      moon_pumpkin: 0,
+      star_orchid: 0,
     },
   };
 }
@@ -33,6 +41,9 @@ export function getEffectiveSellPrice(cropId, seasonId, day, weather) {
   let price = spec.sellPrice;
   if (weather === 'BREEZE' && spec.coolWeatherBonus > 1) {
     price = Math.round(price * spec.coolWeatherBonus);
+  }
+  if (weather === 'RAIN' && spec.rainBonus > 1) {
+    price = Math.round(price * spec.rainBonus);
   }
   if (isMarketDay(day) && getFeaturedMarketCrop(seasonId) === cropId) {
     price *= 2;
@@ -54,6 +65,13 @@ export function buyCompostBag(inventory) {
   if (inventory.coins < inventory.compostCost) return false;
   inventory.coins -= inventory.compostCost;
   inventory.compost += 1;
+  return true;
+}
+
+export function buyClocheCover(inventory) {
+  if (inventory.coins < inventory.clocheCost) return false;
+  inventory.coins -= inventory.clocheCost;
+  inventory.cloches += 1;
   return true;
 }
 
@@ -89,4 +107,15 @@ export function getTotalHarvestCount(inventory) {
     sum += inventory.harvest[cropId] ?? 0;
   }
   return sum;
+}
+
+export function getTotalHarvestValue(state) {
+  let value = 0;
+  for (const cropId of CROP_ORDER) {
+    const qty = state.inventory.harvest[cropId] ?? 0;
+    if (qty > 0) {
+      value += qty * getEffectiveSellPrice(cropId, state.season, state.day, state.weather);
+    }
+  }
+  return value;
 }

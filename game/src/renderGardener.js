@@ -10,13 +10,14 @@ function drawGardener(ctx, state, time) {
   const bob = Math.sin(time * 3.5) * 1.5 - g.actionBob * 8;
   const pose = g.pose || (state.activeTool === 'water' ? 'pouring' : 'idle');
   const isRainSlicker = state.season === 'summer' || state.weather === 'RAIN';
+  const isAutumnVest = state.season === 'autumn';
   const isWinterScarf = state.season === 'winter';
 
   ctx.save();
   ctx.translate(g.x, g.y + bob);
 
   // Ground shadow
-  ctx.fillStyle = 'rgba(30, 36, 30, 0.22)';
+  ctx.fillStyle = 'rgba(30, 36, 30, 0.24)';
   ctx.beginPath();
   ctx.ellipse(0, 34 - bob, 22, 8, 0, 0, Math.PI * 2);
   ctx.fill();
@@ -33,20 +34,19 @@ function drawGardener(ctx, state, time) {
   ctx.fill();
   ctx.stroke();
 
-  // Tunic / Rain Slicker + Apron
-  ctx.fillStyle = isRainSlicker ? '#1B7A6E' : '#F7EED8';
+  // Tunic / Rain Slicker / Harvest Vest
+  ctx.fillStyle = isRainSlicker ? '#1B7A6E' : isAutumnVest ? '#8C4A27' : '#F7EED8';
   ctx.beginPath();
   ctx.roundRect(-14, -4, 28, 28, 7);
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = isRainSlicker ? '#EAB308' : HUD_PARCHMENT_THEME.terracotta;
+  ctx.fillStyle = isRainSlicker ? '#EAB308' : isAutumnVest ? '#D97724' : HUD_PARCHMENT_THEME.terracotta;
   ctx.beginPath();
   ctx.roundRect(-11, 2, 22, 21, 5);
   ctx.fill();
   ctx.stroke();
 
-  // Cozy crimson-and-gold scarf in Winter
   if (isWinterScarf) {
     ctx.fillStyle = '#C92A4F';
     ctx.beginPath();
@@ -58,13 +58,12 @@ function drawGardener(ctx, state, time) {
     ctx.strokeRect(-10, -3, 5, 13);
   }
 
-  // Head & expression
+  // Head & face
   ctx.fillStyle = '#F4C9A1';
   ctx.beginPath();
   ctx.arc(0, -14, 13, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
-
   drawGardenerFace(ctx, pose);
 
   // Hat / Rain Hood
@@ -88,7 +87,7 @@ function drawGardener(ctx, state, time) {
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = HUD_PARCHMENT_THEME.leaf;
+    ctx.fillStyle = isAutumnVest ? '#C4491D' : HUD_PARCHMENT_THEME.leaf;
     ctx.fillRect(-12, -25, 24, 4);
     ctx.strokeRect(-12, -25, 24, 4);
   }
@@ -150,12 +149,12 @@ function drawGardenerFace(ctx, pose) {
 function drawHeldBrassLantern(ctx) {
   ctx.save();
   ctx.translate(28, 6);
-  const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, 46);
-  glow.addColorStop(0, 'rgba(255, 210, 96, 0.6)');
+  const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, 56);
+  glow.addColorStop(0, 'rgba(255, 210, 96, 0.68)');
   glow.addColorStop(1, 'rgba(255, 210, 96, 0)');
   ctx.fillStyle = glow;
   ctx.beginPath();
-  ctx.arc(0, 0, 46, 0, Math.PI * 2);
+  ctx.arc(0, 0, 56, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
@@ -225,22 +224,22 @@ function drawHeldWateringCan(ctx, isPouring, time) {
 
   if (isPouring) {
     const phase = (time * 5) % 1;
-    for (let i = 0; i < 10; i++) {
-      const t = (i / 10 + phase * 0.35) % 1;
-      const dx = 44 + t * 34;
-      const dy = -8 + t * t * 36 + (i % 3 - 1) * 5;
+    for (let i = 0; i < 12; i++) {
+      const t = (i / 12 + phase * 0.35) % 1;
+      const dx = 42 + t * 28;
+      const dy = -8 + t * t * 30 + (i % 3 - 1) * 4;
       ctx.fillStyle = i % 2 === 0 ? HUD_PARCHMENT_THEME.tealLight : '#FFFFFF';
       ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
       ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.arc(dx, dy, 3.4 - t * 0.8, 0, Math.PI * 2);
+      ctx.arc(dx, dy, 3.4 - t * 0.7, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     }
     ctx.strokeStyle = HUD_PARCHMENT_THEME.tealLight;
-    ctx.lineWidth = 1.8;
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.ellipse(76, 30, 12, 5, -0.2, 0, Math.PI * 2);
+    ctx.ellipse(68, 22, 13, 5, -0.15, 0, Math.PI * 2);
     ctx.stroke();
   }
   ctx.restore();
@@ -339,12 +338,12 @@ function drawHeldCompostScoop(ctx) {
 function drawComicCallouts(ctx, state) {
   for (const c of state.callouts) {
     ctx.save();
-    ctx.font = 'bold 13.5px "Trebuchet MS", sans-serif';
+    ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
     const textW = ctx.measureText(c.text).width;
-    const w = textW + 22;
-    const h = 28;
-    const bx = Math.max(222, Math.min(1256 - w, c.x - w * 0.5));
-    const by = Math.max(76, Math.min(580, c.y - h));
+    const w = textW + 20;
+    const h = 26;
+    const bx = Math.max(18, Math.min(1262 - w, c.x - w * 0.5));
+    const by = Math.max(66, Math.min(620, c.y - h));
 
     ctx.fillStyle = 'rgba(30, 36, 30, 0.16)';
     ctx.beginPath();
@@ -377,7 +376,7 @@ function drawComicCallouts(ctx, state) {
             ? '#B5381D'
             : HUD_PARCHMENT_THEME.ink;
     ctx.textAlign = 'center';
-    ctx.fillText(c.text, bx + w * 0.5, by + 18.5);
+    ctx.fillText(c.text, bx + w * 0.5, by + 17.5);
     ctx.restore();
   }
 }

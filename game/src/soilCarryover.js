@@ -33,26 +33,36 @@ export function compostSoilTile(plot) {
   return { prev, next: plot.fertility, changed: plot.fertility !== prev };
 }
 
+export function isPlotFrostProtected(plots, plotIndex) {
+  const plot = plots[plotIndex];
+  if (!plot) return false;
+  if (plot.inGlasshouse || plot.cloched || isPlotFrostGuarded(plots, plotIndex)) {
+    return true;
+  }
+  const spec = plot.cropId ? getCropSpec(plot.cropId) : null;
+  return Boolean(spec && spec.frostHardy);
+}
+
 export function applyMorningWeather(plots, weather) {
   if (weather === 'RAIN') {
+    let watered = 0;
     for (const plot of plots) {
+      if (plot.inGlasshouse) continue;
       if (plot.moisture < MOISTURE.SOAKED) {
         plot.moisture += 1;
       }
       plot.wilted = false;
       plot.dryStreak = 0;
+      watered++;
     }
-    return plots.length;
+    return watered;
   }
   if (weather === 'FROST') {
     let chilled = 0;
     for (const plot of plots) {
-      if (plot.cropId && plot.stage < 3 && plot.moisture === MOISTURE.DRY && !isPlotFrostGuarded(plots, plot.index)) {
-        const spec = getCropSpec(plot.cropId);
-        if (spec && !spec.frostHardy) {
-          plot.wilted = true;
-          chilled++;
-        }
+      if (plot.cropId && plot.stage < 3 && plot.moisture === MOISTURE.DRY && !isPlotFrostProtected(plots, plot.index)) {
+        plot.wilted = true;
+        chilled++;
       }
     }
     return chilled;
@@ -66,7 +76,7 @@ export function settleOvernightSoilAndGrowth(plots, currentWeather, nextWeather,
   let richSoilPlots = 0;
 
   for (const plot of plots) {
-    const hadWater = plot.moisture > MOISTURE.DRY;
+    const hadWater = plot.moisture > MOISTURE.DRY || plot.inGlasshouse;
     if (plot.cropId && plot.stage < 3) {
       const spec = getCropSpec(plot.cropId);
       if (spec) {
@@ -80,11 +90,12 @@ export function settleOvernightSoilAndGrowth(plots, currentWeather, nextWeather,
           }
           growthTicks++;
         } else if (plot.wilted) {
-          // Left dry while already wilted: lost overnight
           plot.cropId = null;
           plot.stage = 0;
           plot.growthPoints = 0;
           plot.wilted = false;
+          plot.pollinated = false;
+          plot.rotated = false;
           plot.dryStreak = 0;
         } else {
           plot.dryStreak = (plot.dryStreak ?? 0) + 1;
@@ -93,8 +104,9 @@ export function settleOvernightSoilAndGrowth(plots, currentWeather, nextWeather,
       }
     }
 
-    // Persistent moisture carryover (Clay Olla halves overnight drying)
-    if (plot.moisture === MOISTURE.SOAKED) {
+    if (plot.inGlasshouse) {
+      plot.moisture = Math.max(MOISTURE.DAMP, plot.moisture);
+    } else if (plot.moisture === MOISTURE.SOAKED) {
       plot.moisture = MOISTURE.DAMP;
     } else if (plot.moisture === MOISTURE.DAMP) {
       plot.moisture = hasClayOlla && currentWeather !== 'SUN' ? MOISTURE.DAMP : MOISTURE.DRY;
@@ -136,4 +148,6 @@ export function settleCropHarvestSoil(plot, spec) {
     plot.fertility = Math.max(FERTILITY.BALANCED, plot.fertility);
   }
   plot.lastFamily = spec.family;
+  plot.pollinated = false;
+  plot.rotated = false;
 }

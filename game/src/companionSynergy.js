@@ -2,15 +2,29 @@ export const SYNERGY_RULES = [
   {
     id: 'root_bloom',
     label: 'ROOT-BLOOM +25%',
-    crops: ['sun_radish', 'azure_tulip'],
+    crops: ['sun_radish', 'sun_tulip'],
+    multiplier: 1.25,
+    tone: 'leaf',
+  },
+  {
+    id: 'trellis_vine',
+    label: 'TRELLIS VINE +25%',
+    crops: ['snap_pea', 'honey_melon'],
     multiplier: 1.25,
     tone: 'leaf',
   },
   {
     id: 'royal_spice',
     label: 'ROYAL SPICE +30%',
-    crops: ['saffron_crocus', 'amber_pumpkin'],
+    crops: ['sea_saffron', 'moon_pumpkin'],
     multiplier: 1.3,
+    tone: 'gold',
+  },
+  {
+    id: 'heirloom_bloom',
+    label: 'HEIRLOOM +35%',
+    crops: ['star_orchid', 'sea_saffron'],
+    multiplier: 1.35,
     tone: 'gold',
   },
   {
@@ -46,6 +60,9 @@ export function evaluateBedSynergies(plots) {
 export function getPlotSynergyBonus(plots, plotIndex) {
   const plot = plots[plotIndex];
   if (!plot || !plot.cropId) return { multiplier: 1, label: null };
+  if (plotIndex >= 24 && plot.cropId === 'star_orchid') {
+    return { multiplier: 1.35, label: 'GLASSHOUSE +35%' };
+  }
   const bedIdx = Math.floor(plotIndex / 6);
   const bedSynergies = evaluateBedSynergies(plots)[bedIdx] ?? [];
 
@@ -61,6 +78,9 @@ export function getPlotSynergyBonus(plots, plotIndex) {
 }
 
 export function isPlotFrostGuarded(plots, plotIndex) {
+  const plot = plots[plotIndex];
+  if (!plot) return false;
+  if (plot.inGlasshouse || plot.cloched || plotIndex >= 24) return true;
   const bedIdx = Math.floor(plotIndex / 6);
   const bedSynergies = evaluateBedSynergies(plots)[bedIdx] ?? [];
   return bedSynergies.some((syn) => syn.frostShield);

@@ -1,19 +1,24 @@
 import { createSeasonOrders } from './almanacOrders.js';
-import { getPlotRect } from './gardenLayout.js';
+import { getPlotRect, TOTAL_PLOT_COUNT } from './gardenLayout.js';
 import { createInitialInventory } from './inventoryLedger.js';
 import { getDayWeather } from './seasonCalendar.js';
 import { FERTILITY, MOISTURE } from './soilCarryover.js';
 
 export function createPlot(index, overrides = {}) {
+  const isGlasshouse = index >= 24;
   return {
     index,
+    inGlasshouse: isGlasshouse,
     cropId: null,
     stage: 0,
     growthPoints: 0,
-    moisture: MOISTURE.DRY,
-    fertility: FERTILITY.BALANCED,
+    moisture: isGlasshouse ? MOISTURE.DAMP : MOISTURE.DRY,
+    fertility: isGlasshouse ? FERTILITY.RICH : FERTILITY.BALANCED,
     wateredToday: false,
     wilted: false,
+    cloched: false,
+    pollinated: false,
+    rotated: false,
     dryStreak: 0,
     lastFamily: null,
     ...overrides,
@@ -21,16 +26,24 @@ export function createPlot(index, overrides = {}) {
 }
 
 export function createInitialGardenState() {
-  const plots = Array.from({ length: 24 }, (_, idx) => createPlot(idx));
+  const plots = Array.from({ length: TOTAL_PLOT_COUNT }, (_, idx) => createPlot(idx));
   plots[0].cropId = 'sun_radish';
   plots[0].stage = 1;
   plots[0].growthPoints = 1;
   plots[0].moisture = MOISTURE.DAMP;
-  plots[1].cropId = 'azure_tulip';
-  plots[1].stage = 0;
+  plots[1].cropId = 'snap_pea';
+  plots[1].stage = 1;
+  plots[1].growthPoints = 1;
+  plots[2].cropId = 'sun_tulip';
+  plots[2].stage = 2;
+  plots[2].growthPoints = 2;
+  plots[2].moisture = MOISTURE.DAMP;
   plots[6].fertility = FERTILITY.RICH;
+  plots[24].cropId = 'star_orchid';
+  plots[24].stage = 2;
+  plots[24].growthPoints = 4;
 
-  const targetRect = getPlotRect(2);
+  const targetRect = getPlotRect(3);
   return {
     phase: 'title',
     season: 'spring',
@@ -45,9 +58,10 @@ export function createInitialGardenState() {
       clay_olla: false,
       rich_compost: false,
     },
+    openDrawer: null,
     activeTool: 'water',
     selectedSeed: 'sun_radish',
-    cursorPlot: 2,
+    cursorPlot: 3,
     hoverPlot: -1,
     dailyEarned: 0,
     dailyHarvestedCount: 0,
@@ -55,6 +69,9 @@ export function createInitialGardenState() {
     totalOrdersFilled: 0,
     totalHarvested: 0,
     synergiesTriggered: 0,
+    pollinatedHarvests: 0,
+    rotationsTriggered: 0,
+    cropsGrownSet: ['sun_radish', 'snap_pea', 'sun_tulip', 'star_orchid'],
     seasonEarnings: {
       spring: 0,
       summer: 0,
@@ -71,6 +88,7 @@ export function createInitialGardenState() {
       pourTimer: 0,
       actionBob: 0,
     },
+    pollinators: [],
     particles: [],
     callouts: [],
     daySummary: null,
@@ -80,17 +98,30 @@ export function createInitialGardenState() {
 
 export function setGardenerTargetPlot(state, plotIndex) {
   const r = getPlotRect(plotIndex);
+  if (r.inGlasshouse) {
+    state.gardener.targetX = 918;
+    state.gardener.targetY = 178;
+    state.gardener.facing = 1;
+    return;
+  }
   const standLeft = r.col === 0;
   const standRight = r.col === 2;
-  const offsetX = standLeft ? -36 : standRight ? r.w + 36 : -30;
+  const offsetX = standLeft ? -34 : standRight ? r.w + 34 : -28;
   state.gardener.targetX = r.x + offsetX;
   state.gardener.targetY = r.y + r.h * 0.54;
   state.gardener.facing = standRight ? -1 : 1;
 }
 
+export function trackCropGrown(state, cropId) {
+  if (!state.cropsGrownSet) state.cropsGrownSet = [];
+  if (!state.cropsGrownSet.includes(cropId)) {
+    state.cropsGrownSet.push(cropId);
+  }
+}
+
 export function addFloatingCallout(state, text, x, y, tone = 'parchment', life = 2.4) {
   state.callouts.push({ text, x, y, tone, life, maxLife: life });
-  if (state.callouts.length > 6) {
+  if (state.callouts.length > 7) {
     state.callouts.shift();
   }
 }
