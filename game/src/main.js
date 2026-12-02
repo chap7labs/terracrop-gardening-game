@@ -1,4 +1,10 @@
 import { deliverAlmanacOrder } from './almanacOrders.js';
+import {
+  renderWaterRipples,
+  stepAnimations,
+  triggerPlotSquash,
+  triggerWaterRipple,
+} from './animation.js';
 import { createGardenAudio } from './audioGarden.js';
 import { beginEndOfDay, wakeToNextDay } from './dayTransition.js';
 import { CANVAS_H, CANVAS_W } from './gardenLayout.js';
@@ -54,6 +60,8 @@ export function bootTerracropGame() {
       beginEndOfDay: () => beginEndOfDay(state, audio),
       wakeToNextDay: () => wakeToNextDay(state, audio),
       sellAllHarvest: () => sellAllHarvest(state),
+      triggerPlotSquash: (idx, intensity, duration) => triggerPlotSquash(state, idx, intensity, duration),
+      triggerWaterRipple: (idx, x, y, maxR, duration) => triggerWaterRipple(state, idx, x, y, maxR, duration),
       addCallout: (text, x, y, tone) => addFloatingCallout(state, text, x, y, tone, 999),
     },
   };
@@ -72,6 +80,7 @@ export function updateSimulation(state, dt) {
   }
 
   updatePollinators(state, dt);
+  stepAnimations(state, dt);
 
   for (let i = state.particles.length - 1; i >= 0; i--) {
     const p = state.particles[i];
@@ -97,6 +106,7 @@ export function renderFrame(ctx, state, time) {
   ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
   renderCourtyardScene(ctx, state, palette, time);
   renderRaisedBeds(ctx, state, palette, time);
+  renderWaterRipples(ctx, state);
   renderPollinators(ctx, state, time);
   renderGardenerAndCallouts(ctx, state, time);
   renderTopBar(ctx, state);

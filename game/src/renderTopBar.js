@@ -13,6 +13,7 @@ import {
 import { hasUpgrade } from './gardenUpgrades.js';
 import { HUD_PARCHMENT_THEME } from './palette.js';
 import { renderCropIcon } from './renderCropStages.js';
+import { disc, roundBox } from './renderPrimitives.js';
 import { getDayWeather, getFeaturedMarketCrop, getSeasonConfig, SEASON_LENGTH } from './seasonCalendar.js';
 import { getNextThreeDaysForecast } from './weather.js';
 
@@ -27,18 +28,8 @@ export function renderTopBar(ctx, state) {
 
 function drawTopRibbon(ctx, state) {
   const ink = HUD_PARCHMENT_THEME.woodInk;
-  ctx.fillStyle = 'rgba(30, 36, 30, 0.16)';
-  ctx.beginPath();
-  ctx.roundRect(TOP_BAR_RECT.x + 2, TOP_BAR_RECT.y + 3, TOP_BAR_RECT.w, TOP_BAR_RECT.h, 11);
-  ctx.fill();
-
-  ctx.fillStyle = 'rgba(253, 248, 236, 0.95)';
-  ctx.strokeStyle = ink;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.roundRect(TOP_BAR_RECT.x, TOP_BAR_RECT.y, TOP_BAR_RECT.w, TOP_BAR_RECT.h, 11);
-  ctx.fill();
-  ctx.stroke();
+  roundBox(ctx, TOP_BAR_RECT.x + 2, TOP_BAR_RECT.y + 3, TOP_BAR_RECT.w, TOP_BAR_RECT.h, 11, 'rgba(30, 36, 30, 0.16)');
+  roundBox(ctx, TOP_BAR_RECT.x, TOP_BAR_RECT.y, TOP_BAR_RECT.w, TOP_BAR_RECT.h, 11, 'rgba(253, 248, 236, 0.95)', ink, 2);
 
   const seasonCfg = getSeasonConfig(state.season);
   const seasonColors = {
@@ -64,19 +55,14 @@ function drawTopRibbon(ctx, state) {
     const cx = startX + (d - 1) * 34;
     const isCurrent = d === state.day;
     const isMarket = d === SEASON_LENGTH;
-    ctx.fillStyle = isCurrent
+    const fill = isCurrent
       ? HUD_PARCHMENT_THEME.goldBright
       : isMarket
         ? '#F9E6B8'
         : d < state.day
           ? '#E6DFCE'
           : HUD_PARCHMENT_THEME.card;
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = isCurrent ? 2.2 : 1.2;
-    ctx.beginPath();
-    ctx.roundRect(cx, 12, 32, 38, 6);
-    ctx.fill();
-    ctx.stroke();
+    roundBox(ctx, cx, 12, 32, 38, 6, fill, ink, isCurrent ? 2.2 : 1.2);
 
     const weather = getDayWeather(state.season, d);
     ctx.fillStyle = ink;
@@ -112,13 +98,7 @@ function drawTopRibbon(ctx, state) {
 
   // Coin Purse
   drawPill(ctx, 1000, 12, 90, 38, '#FAF0D2');
-  ctx.fillStyle = HUD_PARCHMENT_THEME.goldBright;
-  ctx.strokeStyle = ink;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.arc(1017, 31, 8, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
+  disc(ctx, 1017, 31, 8, HUD_PARCHMENT_THEME.goldBright, ink, 1.5);
   ctx.fillStyle = ink;
   ctx.font = 'bold 14.5px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'right';
@@ -132,18 +112,8 @@ function drawUnifiedOrderPlaque(ctx, state) {
   const r = FLOATING_ORDER_RECT;
   const ink = HUD_PARCHMENT_THEME.woodInk;
 
-  ctx.fillStyle = 'rgba(30, 36, 30, 0.16)';
-  ctx.beginPath();
-  ctx.roundRect(r.x + 2, r.y + 3, r.w, r.h, 10);
-  ctx.fill();
-
-  ctx.fillStyle = 'rgba(253, 248, 236, 0.95)';
-  ctx.strokeStyle = ink;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.roundRect(r.x, r.y, r.w, r.h, 10);
-  ctx.fill();
-  ctx.stroke();
+  roundBox(ctx, r.x + 2, r.y + 3, r.w, r.h, 10, 'rgba(30, 36, 30, 0.16)');
+  roundBox(ctx, r.x, r.y, r.w, r.h, 10, 'rgba(253, 248, 236, 0.95)', ink, 2);
 
   const order = getPriorityOrder(state);
   const doneCount = state.orders.filter((o) => o.completed).length;
@@ -171,13 +141,7 @@ function drawUnifiedOrderPlaque(ctx, state) {
     ctx.fillText(`D${order.byDay} · +${order.payout}g`, r.x + 48, r.y + 50);
 
     const b = ORDER_SHIP_BTN_RECT;
-    ctx.fillStyle = order.completed ? HUD_PARCHMENT_THEME.leaf : ready ? '#D97706' : '#E2D8C3';
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.roundRect(b.x, b.y, b.w, b.h, 6);
-    ctx.fill();
-    ctx.stroke();
+    roundBox(ctx, b.x, b.y, b.w, b.h, 6, order.completed ? HUD_PARCHMENT_THEME.leaf : ready ? '#D97706' : '#E2D8C3', ink, 1.4);
 
     ctx.fillStyle = order.completed || ready ? '#FFFFFF' : ink;
     ctx.font = 'bold 10px "Trebuchet MS", sans-serif';
@@ -203,13 +167,7 @@ function drawUnifiedOrderPlaque(ctx, state) {
   for (let i = 0; i < items.length; i++) {
     const owned = hasUpgrade(state, items[i].id);
     const px = s.x + i * 47;
-    ctx.fillStyle = owned ? '#D5EFCA' : HUD_PARCHMENT_THEME.card;
-    ctx.strokeStyle = owned ? '#2E6F3A' : '#B8A88A';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.roundRect(px, s.y + 1, 44, 22, 5);
-    ctx.fill();
-    ctx.stroke();
+    roundBox(ctx, px, s.y + 1, 44, 22, 5, owned ? '#D5EFCA' : HUD_PARCHMENT_THEME.card, owned ? '#2E6F3A' : '#B8A88A', 1.2);
 
     ctx.fillStyle = owned ? '#1D5228' : HUD_PARCHMENT_THEME.muted;
     ctx.font = 'bold 9.5px "Trebuchet MS", sans-serif';
@@ -222,13 +180,17 @@ function drawUnifiedOrderPlaque(ctx, state) {
 }
 
 function drawMiniTab(ctx, rect, label, active) {
-  ctx.fillStyle = active ? HUD_PARCHMENT_THEME.activeCard : HUD_PARCHMENT_THEME.card;
-  ctx.strokeStyle = HUD_PARCHMENT_THEME.woodInk;
-  ctx.lineWidth = active ? 1.8 : 1.3;
-  ctx.beginPath();
-  ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 5);
-  ctx.fill();
-  ctx.stroke();
+  roundBox(
+    ctx,
+    rect.x,
+    rect.y,
+    rect.w,
+    rect.h,
+    5,
+    active ? HUD_PARCHMENT_THEME.activeCard : HUD_PARCHMENT_THEME.card,
+    HUD_PARCHMENT_THEME.woodInk,
+    active ? 1.8 : 1.3
+  );
   ctx.fillStyle = HUD_PARCHMENT_THEME.woodInk;
   ctx.font = 'bold 9.5px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'center';
@@ -236,13 +198,7 @@ function drawMiniTab(ctx, rect, label, active) {
 }
 
 function drawDuskBellButton(ctx, rect) {
-  ctx.fillStyle = HUD_PARCHMENT_THEME.terracotta;
-  ctx.strokeStyle = HUD_PARCHMENT_THEME.woodInk;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 8);
-  ctx.fill();
-  ctx.stroke();
+  roundBox(ctx, rect.x, rect.y, rect.w, rect.h, 8, HUD_PARCHMENT_THEME.terracotta, HUD_PARCHMENT_THEME.woodInk, 2);
 
   const bx = rect.x + 17;
   const by = rect.y + 19;
@@ -275,11 +231,7 @@ function drawWeatherGlyph(ctx, cx, cy, weather, isMarket) {
   ctx.strokeStyle = HUD_PARCHMENT_THEME.woodInk;
   ctx.lineWidth = 1.2;
   if (weather === 'SUN') {
-    ctx.fillStyle = HUD_PARCHMENT_THEME.goldBright;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 4.8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+    disc(ctx, cx, cy, 4.8, HUD_PARCHMENT_THEME.goldBright, HUD_PARCHMENT_THEME.woodInk, 1.2);
   } else if (weather === 'RAIN') {
     ctx.fillStyle = HUD_PARCHMENT_THEME.tealLight;
     ctx.beginPath();
@@ -316,23 +268,11 @@ function drawWeatherGlyph(ctx, cx, cy, weather, isMarket) {
 }
 
 function drawPill(ctx, x, y, w, h, fill) {
-  ctx.fillStyle = fill;
-  ctx.strokeStyle = HUD_PARCHMENT_THEME.woodInk;
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, 8);
-  ctx.fill();
-  ctx.stroke();
+  roundBox(ctx, x, y, w, h, 8, fill, HUD_PARCHMENT_THEME.woodInk, 1.4);
 }
 
 function drawMiniButton(ctx, rect, label) {
-  ctx.fillStyle = HUD_PARCHMENT_THEME.card;
-  ctx.strokeStyle = HUD_PARCHMENT_THEME.woodInk;
-  ctx.lineWidth = 1.8;
-  ctx.beginPath();
-  ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 8);
-  ctx.fill();
-  ctx.stroke();
+  roundBox(ctx, rect.x, rect.y, rect.w, rect.h, 8, HUD_PARCHMENT_THEME.card, HUD_PARCHMENT_THEME.woodInk, 1.8);
   ctx.fillStyle = HUD_PARCHMENT_THEME.woodInk;
   ctx.font = 'bold 12.5px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'center';

@@ -1,3 +1,4 @@
+import { triggerPlotSquash, triggerWaterRipple } from './animation.js';
 import { getPlotSynergyBonus } from './companionSynergy.js';
 import { getCropSpec } from './cropCatalog.js';
 import { getPlotRect, RAIN_BARREL_RECT, WELL_RECT } from './gardenLayout.js';
@@ -109,6 +110,7 @@ export function plantSeedOnPlot(state, plot, cx, cy, audio) {
   state.gardener.pose = 'planting';
   state.gardener.pourTimer = 0.45;
   state.gardener.actionBob = 0.25;
+  triggerPlotSquash(state, plot.index, 0.22, 0.32);
   spawnParticles(state, cx, cy, 'soil', 10);
   syncPollinators(state);
 
@@ -131,6 +133,8 @@ export function waterPlotWithCan(state, plot, cx, cy, audio) {
   const res = waterSoilTile(plot);
   state.gardener.pose = 'pouring';
   state.gardener.pourTimer = 0.65;
+  triggerPlotSquash(state, plot.index, 0.26, 0.36);
+  triggerWaterRipple(state, plot.index, cx, cy + 4, 34, 0.52);
   spawnParticles(state, cx, cy, 'water', 16);
 
   if (hasUpgrade(state, 'big_can') && !plot.inGlasshouse && (plot.index % 3) < 2) {
@@ -245,6 +249,7 @@ export function harvestMaturePlot(state, plot, cx, cy, audio) {
   plot.wilted = false;
   plot.dryStreak = 0;
   syncPollinators(state);
+  triggerPlotSquash(state, plot.index, 0.28, 0.38);
   spawnParticles(state, cx, cy, 'harvest', 16);
   const label = tag ? `HARVEST +${marketValue}g (${tag})${seedDropNote}` : `HARVEST +${marketValue}g!`;
   addFloatingCallout(state, label, cx, cy - 36, 'gold', 2.0);

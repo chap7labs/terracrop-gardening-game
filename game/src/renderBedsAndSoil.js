@@ -1,3 +1,4 @@
+import { getPlotSquashScale } from './animation.js';
 import { evaluateBedSynergies, isPlotFrostGuarded } from './companionSynergy.js';
 import { BED_DEFS, getBedOuterRect, getPlotRect, GLASSHOUSE_RECT, TOTAL_PLOT_COUNT } from './gardenLayout.js';
 import { hasUpgrade } from './gardenUpgrades.js';
@@ -21,7 +22,7 @@ export function renderRaisedBeds(ctx, state, palette, time) {
     drawSoilTile(ctx, plot, rect, palette, state, i);
     if (plot.cropId) {
       const guarded = isWinter && isPlotFrostGuarded(state.plots, i);
-      renderPlotCrop(ctx, plot, rect, time);
+      renderPlotCrop(ctx, plot, rect, time, getPlotSquashScale(state, i));
       if (plot.cloched || (guarded && !plot.inGlasshouse && plot.cropId !== 'frost_berry')) {
         drawFrostCloche(ctx, rect);
       }

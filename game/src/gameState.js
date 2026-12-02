@@ -87,6 +87,11 @@ export function createInitialGardenState() {
       pose: 'pouring',
       pourTimer: 0,
       actionBob: 0,
+      speech: null,
+    },
+    animations: {
+      plotSquash: {},
+      ripples: [],
     },
     pollinators: [],
     particles: [],

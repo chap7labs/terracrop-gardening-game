@@ -98,17 +98,21 @@ function drawSeedsSection(ctx, state) {
     ctx.fillText(spec.tag, slot.x + 18, slot.y + 13.5);
 
     const count = state.inventory.seeds[slot.cropId] ?? 0;
-    ctx.fillStyle = HUD_PARCHMENT_THEME.woodInk;
-    ctx.font = 'bold 11px "Trebuchet MS", sans-serif';
-    ctx.textAlign = 'right';
-    ctx.fillText(`x${count}`, slot.x + slot.w - 5, slot.y + 14.5);
-
-    renderCropIcon(ctx, slot.cropId, slot.x + slot.w * 0.5, slot.y + 28, 0.58);
-
-    ctx.fillStyle = HUD_PARCHMENT_THEME.woodInk;
-    ctx.font = 'bold 11px "Trebuchet MS", sans-serif';
+    ctx.fillStyle = '#1E4A2F';
+    ctx.beginPath();
+    ctx.roundRect(slot.x + slot.w - 27, slot.y + 3, 24, 14, 4);
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 10px "Trebuchet MS", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(spec.dockName ?? spec.shortName, slot.x + slot.w * 0.5, slot.y + 55);
+    ctx.fillText(`x${count}`, slot.x + slot.w - 15, slot.y + 13.5);
+
+    renderCropIcon(ctx, slot.cropId, slot.x + slot.w * 0.5, slot.y + 30, 0.68);
+
+    ctx.fillStyle = HUD_PARCHMENT_THEME.woodInk;
+    ctx.font = 'bold 11.5px "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(spec.dockName ?? spec.shortName, slot.x + slot.w * 0.5, slot.y + 56);
   }
 }
 

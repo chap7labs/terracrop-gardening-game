@@ -1,12 +1,15 @@
 import { HUD_PARCHMENT_THEME } from './palette.js';
+import { disc, oval, roundBox } from './renderPrimitives.js';
 
 export function renderGardenerAndCallouts(ctx, state, time) {
   drawGardener(ctx, state, time);
+  drawGardenerSpeech(ctx, state);
   drawComicCallouts(ctx, state);
 }
 
 function drawGardener(ctx, state, time) {
   const g = state.gardener;
+  const ink = HUD_PARCHMENT_THEME.ink;
   const bob = Math.sin(time * 3.5) * 1.5 - g.actionBob * 8;
   const pose = g.pose || (state.activeTool === 'water' ? 'pouring' : 'idle');
   const isRainSlicker = state.season === 'summer' || state.weather === 'RAIN';
@@ -15,72 +18,38 @@ function drawGardener(ctx, state, time) {
 
   ctx.save();
   ctx.translate(g.x, g.y + bob);
-
-  // Ground shadow
-  ctx.fillStyle = 'rgba(30, 36, 30, 0.24)';
-  ctx.beginPath();
-  ctx.ellipse(0, 34 - bob, 22, 8, 0, 0, Math.PI * 2);
-  ctx.fill();
+  oval(ctx, 0, 34 - bob, 22, 8, 'rgba(30, 36, 30, 0.24)');
 
   ctx.scale(g.facing, 1);
-  ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
-  ctx.lineWidth = 2.2;
 
-  // Boots
-  ctx.fillStyle = isRainSlicker ? '#EAB308' : '#5E3D26';
-  ctx.beginPath();
-  ctx.roundRect(-12, 22, 10, 12, 3);
-  ctx.roundRect(2, 22, 10, 12, 3);
-  ctx.fill();
-  ctx.stroke();
+  const bootFill = isRainSlicker ? '#EAB308' : '#5E3D26';
+  roundBox(ctx, -12, 22, 10, 12, 3, bootFill, ink, 2.2);
+  roundBox(ctx, 2, 22, 10, 12, 3, bootFill, ink, 2.2);
 
-  // Tunic / Rain Slicker / Harvest Vest
-  ctx.fillStyle = isRainSlicker ? '#1B7A6E' : isAutumnVest ? '#8C4A27' : '#F7EED8';
-  ctx.beginPath();
-  ctx.roundRect(-14, -4, 28, 28, 7);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = isRainSlicker ? '#EAB308' : isAutumnVest ? '#D97724' : HUD_PARCHMENT_THEME.terracotta;
-  ctx.beginPath();
-  ctx.roundRect(-11, 2, 22, 21, 5);
-  ctx.fill();
-  ctx.stroke();
+  roundBox(ctx, -14, -4, 28, 28, 7, isRainSlicker ? '#1B7A6E' : isAutumnVest ? '#8C4A27' : '#F7EED8', ink, 2.2);
+  roundBox(ctx, -11, 2, 22, 21, 5, isRainSlicker ? '#EAB308' : isAutumnVest ? '#D97724' : HUD_PARCHMENT_THEME.terracotta, ink, 2.2);
 
   if (isWinterScarf) {
-    ctx.fillStyle = '#C92A4F';
-    ctx.beginPath();
-    ctx.roundRect(-13, -5, 26, 8, 4);
-    ctx.fill();
-    ctx.stroke();
+    roundBox(ctx, -13, -5, 26, 8, 4, '#C92A4F', ink, 2.2);
     ctx.fillStyle = '#F5B800';
     ctx.fillRect(-10, -3, 5, 13);
     ctx.strokeRect(-10, -3, 5, 13);
   }
 
-  // Head & face
-  ctx.fillStyle = '#F4C9A1';
-  ctx.beginPath();
-  ctx.arc(0, -14, 13, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
+  disc(ctx, 0, -14, 13, '#F4C9A1', ink, 2.2);
   drawGardenerFace(ctx, pose);
 
-  // Hat / Rain Hood
   if (isRainSlicker) {
     ctx.fillStyle = '#EAB308';
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
     ctx.arc(-1, -17, 15, Math.PI * 0.85, Math.PI * 2.08);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
   } else {
-    ctx.fillStyle = '#E6BD5A';
-    ctx.beginPath();
-    ctx.ellipse(0, -22, 23, 7, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
+    oval(ctx, 0, -22, 23, 7, '#E6BD5A', ink, 2.2);
     ctx.beginPath();
     ctx.arc(0, -24, 12, Math.PI, 0);
     ctx.closePath();
@@ -93,23 +62,14 @@ function drawGardener(ctx, state, time) {
   }
 
   if (pose === 'alert') {
-    ctx.fillStyle = '#D9482B';
-    ctx.beginPath();
-    ctx.arc(-18, -32, 9, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+    disc(ctx, -18, -32, 9, '#D9482B', ink, 2.2);
     ctx.fillStyle = '#FFFFFF';
     ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('!', -18, -28);
   }
 
-  // Extended arm & held prop
-  ctx.fillStyle = '#F4C9A1';
-  ctx.beginPath();
-  ctx.roundRect(8, -1, 16, 8, 4);
-  ctx.fill();
-  ctx.stroke();
+  roundBox(ctx, 8, -1, 16, 8, 4, '#F4C9A1', ink, 2.2);
 
   if (isWinterScarf && pose === 'lantern') {
     drawHeldBrassLantern(ctx);
@@ -140,30 +100,31 @@ function drawGardenerFace(ctx, pose) {
     ctx.moveTo(2, -19);
     ctx.lineTo(10, -17);
     ctx.arc(6, -7, 3, Math.PI * 1.15, Math.PI * 1.85);
+  } else if (pose === 'pouring' || pose === 'lantern') {
+    ctx.arc(6, -11, 4.4, 0.1, Math.PI - 0.1);
   } else {
     ctx.arc(6, -11, 4, 0.15, Math.PI - 0.15);
   }
   ctx.stroke();
+
+  if (pose === 'pouring' || pose === 'lantern') {
+    ctx.fillStyle = 'rgba(232, 118, 92, 0.55)';
+    ctx.beginPath();
+    ctx.arc(2.5, -11.5, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }
 
 function drawHeldBrassLantern(ctx) {
   ctx.save();
   ctx.translate(28, 6);
+  const ink = HUD_PARCHMENT_THEME.ink;
   const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, 56);
   glow.addColorStop(0, 'rgba(255, 210, 96, 0.68)');
   glow.addColorStop(1, 'rgba(255, 210, 96, 0)');
-  ctx.fillStyle = glow;
-  ctx.beginPath();
-  ctx.arc(0, 0, 56, 0, Math.PI * 2);
-  ctx.fill();
+  disc(ctx, 0, 0, 56, glow);
 
-  ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
-  ctx.lineWidth = 2;
-  ctx.fillStyle = '#F7C948';
-  ctx.beginPath();
-  ctx.roundRect(-8, -10, 16, 20, 4);
-  ctx.fill();
-  ctx.stroke();
+  roundBox(ctx, -8, -10, 16, 20, 4, '#F7C948', ink, 2);
 
   ctx.fillStyle = '#4B3A2C';
   ctx.beginPath();
@@ -178,18 +139,17 @@ function drawHeldBrassLantern(ctx) {
 
 function drawHeldWateringCan(ctx, isPouring, time) {
   ctx.save();
+  const ink = HUD_PARCHMENT_THEME.ink;
   ctx.translate(30, 7);
   ctx.scale(1.18, 1.18);
   ctx.rotate(isPouring ? 0.34 : 0.08);
-  ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
-  ctx.lineWidth = 2.2;
 
   ctx.beginPath();
   ctx.arc(-6, -6, 13, Math.PI * 0.75, Math.PI * 1.95);
   ctx.strokeStyle = '#D99B16';
   ctx.lineWidth = 4.5;
   ctx.stroke();
-  ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
+  ctx.strokeStyle = ink;
   ctx.lineWidth = 2;
   ctx.stroke();
 
@@ -209,11 +169,7 @@ function drawHeldWateringCan(ctx, isPouring, time) {
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = '#D47333';
-  ctx.beginPath();
-  ctx.roundRect(-14, -10, 29, 25, 6);
-  ctx.fill();
-  ctx.stroke();
+  roundBox(ctx, -14, -10, 29, 25, 6, '#D47333', ink, 2);
 
   ctx.fillStyle = HUD_PARCHMENT_THEME.teal;
   ctx.fillRect(-13, -1, 27, 8);
@@ -228,13 +184,7 @@ function drawHeldWateringCan(ctx, isPouring, time) {
       const t = (i / 12 + phase * 0.35) % 1;
       const dx = 42 + t * 28;
       const dy = -8 + t * t * 30 + (i % 3 - 1) * 4;
-      ctx.fillStyle = i % 2 === 0 ? HUD_PARCHMENT_THEME.tealLight : '#FFFFFF';
-      ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.arc(dx, dy, 3.4 - t * 0.7, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      disc(ctx, dx, dy, 3.4 - t * 0.7, i % 2 === 0 ? HUD_PARCHMENT_THEME.tealLight : '#FFFFFF', ink, 1.2);
     }
     ctx.strokeStyle = HUD_PARCHMENT_THEME.tealLight;
     ctx.lineWidth = 2;
@@ -247,29 +197,18 @@ function drawHeldWateringCan(ctx, isPouring, time) {
 
 function drawHeldHarvestBasket(ctx) {
   ctx.save();
+  const ink = HUD_PARCHMENT_THEME.ink;
   ctx.translate(26, -6);
-  ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
+  ctx.strokeStyle = ink;
   ctx.lineWidth = 2;
 
   ctx.beginPath();
   ctx.arc(0, -6, 12, Math.PI, 0);
   ctx.stroke();
 
-  ctx.fillStyle = '#E68E1E';
-  ctx.beginPath();
-  ctx.arc(-5, -4, 7, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = '#8546C7';
-  ctx.beginPath();
-  ctx.arc(5, -5, 6.5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = '#C92A4F';
-  ctx.beginPath();
-  ctx.arc(0, -2, 6, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
+  disc(ctx, -5, -4, 7, '#E68E1E', ink, 2);
+  disc(ctx, 5, -5, 6.5, '#8546C7', ink, 2);
+  disc(ctx, 0, -2, 6, '#C92A4F', ink, 2);
 
   ctx.fillStyle = '#C88D4C';
   ctx.beginPath();
@@ -285,22 +224,12 @@ function drawHeldHarvestBasket(ctx) {
 
 function drawHeldSeedPacket(ctx, isScattering, time) {
   ctx.save();
+  const ink = HUD_PARCHMENT_THEME.ink;
   ctx.translate(26, 4);
   ctx.rotate(isScattering ? 0.28 : 0.05);
-  ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
-  ctx.lineWidth = 2;
 
-  ctx.fillStyle = '#FDF4DC';
-  ctx.beginPath();
-  ctx.roundRect(-9, -12, 20, 25, 4);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = HUD_PARCHMENT_THEME.leaf;
-  ctx.beginPath();
-  ctx.arc(1, 0, 5.5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
+  roundBox(ctx, -9, -12, 20, 25, 4, '#FDF4DC', ink, 2);
+  disc(ctx, 1, 0, 5.5, HUD_PARCHMENT_THEME.leaf, ink, 2);
 
   if (isScattering) {
     const phase = (time * 4) % 1;
@@ -321,13 +250,7 @@ function drawHeldSeedPacket(ctx, isScattering, time) {
 function drawHeldCompostScoop(ctx) {
   ctx.save();
   ctx.translate(22, 4);
-  ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
-  ctx.lineWidth = 2;
-  ctx.fillStyle = '#6E4528';
-  ctx.beginPath();
-  ctx.roundRect(0, -8, 20, 16, 5);
-  ctx.fill();
-  ctx.stroke();
+  roundBox(ctx, 0, -8, 20, 16, 5, '#6E4528', HUD_PARCHMENT_THEME.ink, 2);
   ctx.fillStyle = HUD_PARCHMENT_THEME.goldBright;
   ctx.font = 'bold 10px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'center';
@@ -335,48 +258,81 @@ function drawHeldCompostScoop(ctx) {
   ctx.restore();
 }
 
+function drawGardenerSpeech(ctx, state) {
+  const text = state.gardener?.speech;
+  if (!text) return;
+  const g = state.gardener;
+  ctx.save();
+  ctx.font = 'bold 11px "Trebuchet MS", sans-serif';
+  const w = ctx.measureText(text).width + 16;
+  const h = 19;
+  const bx = Math.max(16, Math.min(1264 - w, g.x - w * 0.6));
+  const by = Math.max(66, g.y - 54);
+
+  roundBox(ctx, bx, by, w, h, 7, HUD_PARCHMENT_THEME.bg, HUD_PARCHMENT_THEME.woodInk, 1.7);
+
+  const tx = Math.max(bx + 10, Math.min(bx + w - 10, g.x));
+  ctx.beginPath();
+  ctx.moveTo(tx - 4, by + h - 1);
+  ctx.lineTo(tx, by + h + 5);
+  ctx.lineTo(tx + 4, by + h - 1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = HUD_PARCHMENT_THEME.woodInk;
+  ctx.textAlign = 'center';
+  ctx.fillText(text, bx + w * 0.5, by + 13);
+  ctx.restore();
+}
+
 function drawComicCallouts(ctx, state) {
   for (const c of state.callouts) {
+    const isHoney = c.tone === 'honey';
     ctx.save();
-    ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
+    ctx.font = `bold ${isHoney ? 11 : 12}px "Trebuchet MS", sans-serif`;
     const textW = ctx.measureText(c.text).width;
-    const w = textW + 20;
-    const h = 26;
+    const w = textW + (isHoney ? 14 : 15);
+    const h = isHoney ? 19 : 21;
     const bx = Math.max(18, Math.min(1262 - w, c.x - w * 0.5));
     const by = Math.max(66, Math.min(620, c.y - h));
 
-    ctx.fillStyle = 'rgba(30, 36, 30, 0.16)';
-    ctx.beginPath();
-    ctx.roundRect(bx + 2, by + 3, w, h, 8);
-    ctx.fill();
+    roundBox(ctx, bx + 1.5, by + 2.5, w, h, 7, 'rgba(30, 36, 30, 0.14)');
+    roundBox(
+      ctx,
+      bx,
+      by,
+      w,
+      h,
+      7,
+      isHoney ? 'rgba(255, 240, 170, 0.92)' : 'rgba(253, 248, 236, 0.95)',
+      isHoney ? '#B47306' : HUD_PARCHMENT_THEME.woodInk,
+      isHoney ? 1.6 : 1.8
+    );
 
-    ctx.fillStyle = HUD_PARCHMENT_THEME.bg;
-    ctx.strokeStyle = HUD_PARCHMENT_THEME.ink;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(bx, by, w, h, 8);
-    ctx.fill();
-    ctx.stroke();
-
-    const tipX = Math.max(bx + 12, Math.min(bx + w - 12, c.x));
-    ctx.beginPath();
-    ctx.moveTo(tipX - 5, by + h - 1);
-    ctx.lineTo(tipX, by + h + 7);
-    ctx.lineTo(tipX + 5, by + h - 1);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+    if (!isHoney) {
+      const tipX = Math.max(bx + 10, Math.min(bx + w - 10, c.x));
+      ctx.beginPath();
+      ctx.moveTo(tipX - 4, by + h - 1);
+      ctx.lineTo(tipX, by + h + 5.5);
+      ctx.lineTo(tipX + 4, by + h - 1);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
 
     ctx.fillStyle =
       c.tone === 'teal'
         ? '#1A6872'
         : c.tone === 'gold'
           ? '#9E6100'
-          : c.tone === 'terracotta'
-            ? '#B5381D'
-            : HUD_PARCHMENT_THEME.ink;
+          : isHoney
+            ? '#6B3F00'
+            : c.tone === 'terracotta'
+              ? '#B5381D'
+              : HUD_PARCHMENT_THEME.woodInk;
     ctx.textAlign = 'center';
-    ctx.fillText(c.text, bx + w * 0.5, by + 17.5);
+    ctx.fillText(c.text, bx + w * 0.5, by + (isHoney ? 13.5 : 14.5));
     ctx.restore();
   }
 }

@@ -1,17 +1,19 @@
 import { getCropSpec } from './cropCatalog.js';
 import { HUD_PARCHMENT_THEME } from './palette.js';
 
-export function renderPlotCrop(ctx, plot, rect, time) {
+export function renderPlotCrop(ctx, plot, rect, time, squash = null) {
   const spec = getCropSpec(plot.cropId);
   if (!spec) return;
   const cx = rect.x + rect.w * 0.5;
   const cy = rect.y + rect.h * 0.53;
   const sway = plot.wilted ? 0 : Math.sin(time * 2.2 + plot.index * 0.9) * (plot.stage >= 2 ? 2.1 : 0.7);
   const scale = plot.inGlasshouse ? 1.04 : 1.28;
+  const sx = squash?.sx ?? 1;
+  const sy = squash?.sy ?? 1;
 
   ctx.save();
   ctx.translate(cx + sway * 0.35, cy);
-  ctx.scale(scale, scale);
+  ctx.scale(scale * sx, scale * sy);
   if (plot.wilted) {
     drawWiltedCrop(ctx, spec);
   } else if (plot.stage === 0) {
